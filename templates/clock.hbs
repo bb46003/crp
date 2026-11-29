@@ -1,0 +1,35 @@
+<section class="crp-clock-body">
+  <div class="clock">
+    <img class="clock-base" src="{{base}}" alt="">
+    {{#each overlays}}
+      <img class="clock-overlay {{state}}" src="{{src}}" alt="">
+    {{/each}}
+  </div>
+
+  <div class="clock-controls">
+    <label>Obecny segment: </label>
+    <span>{{#if hasActive}}<strong>{{activeNumber}}</strong>{{else}}{{filled}}{{/if}}/ {{total}}</span>
+
+    {{#if editable}}
+      {{#if canActivate}}
+        <button type="button" data-action="activateNext">Aktywuj następny segment</button>
+      {{/if}}
+      {{#if hasActive}}
+        <button type="button" data-action="resolveSegment" data-success="true">Sukces</button>
+        <button type="button" data-action="resolveSegment" data-success="false">Porażka</button>
+      {{/if}}
+  <div class="clock-theme">
+    <label>Motyw</label>
+    {{formInput fields.theme name="theme" value=clock.theme}}
+  </div>
+  <div class="description">
+    {{formInput fields.description
+        name="description"
+        value=clock.description
+        enriched=enrichedDescription
+        toggled=true
+        documentUUID=document.uuid}}
+  </div>
+  {{/if}}
+  </div>
+</section>

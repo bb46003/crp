@@ -36,6 +36,7 @@ import { CRPToken } from "./tokens.mjs";
 import { CRPChatMessage } from "./chat/chatMessage.mjs";
 import { CRPChatLog } from "./chat/chatLog.mjs";
 import { CRPSocketHandler } from "./socket-handler.mjs";
+import { CRPClockApp, CRPClockModel } from "./app/clock.mjs";
 
 Hooks.once("init", () => {
   game.settings.register("crp", "characterSheetsLocked", {
@@ -45,6 +46,13 @@ Hooks.once("init", () => {
     default: false,
     onChange: refreshCharacterSheetLocks,
   });
+game.settings.register("crp", "clock", {
+  scope: "world",
+  config: false,
+  type: CRPClockModel,
+  default: new CRPClockModel().toObject(),
+  onChange: () => foundry.applications.instances.get("crp-clock")?.render(),
+});
 
   // NAJPIERW MODELE ITEMÓW (PRZED WSZYSTKIM)
   CONFIG.Item = CONFIG.Item || {};
@@ -172,6 +180,13 @@ Hooks.on("getSceneControlButtons", (controls) => {
     icon: "",
     button: true,
     onChange: () => new CRPGMPanel().render(true),
+  };
+   controls.tokens.tools.crpClock = {
+    name: "crpClock",
+    title: "Zegar Postępu",
+    icon: "",
+    button: true,
+    onChange: () => new CRPClockApp().render(true),
   };
 });
 
