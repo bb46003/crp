@@ -67,13 +67,14 @@ game.settings.register("crp", "clock", {
     origin: CRPOriginData,
     trait: CRPTraitData,
     flaw: CRPTraitData,
+    clock: CRPClockModel,
   };
 
   CONFIG.Actor.documentClass = CRPActor;
 
   CONFIG.Actor.dataModels = {
     character: CRPActorData,
-    npc: CRPActorData,
+    npc: CRPNPCKnechtData,
     "npc-knecht": CRPNPCKnechtData,
     "npc-rycerz": CRPNPCRycerzData,
     creature: CRPActorData,
@@ -135,7 +136,10 @@ game.settings.register("crp", "clock", {
     types: ["trait", "flaw"],
     makeDefault: true,
   });
-
+ foundry.documents.collections.Items.registerSheet("crp", CRPClockApp, {
+    types: ["clock"],
+    makeDefault: true,
+  });
   CONFIG.Combat = CONFIG.Combat || {};
   CONFIG.Token.objectClass = CRPToken;
 
@@ -186,7 +190,43 @@ Hooks.on("getSceneControlButtons", (controls) => {
     title: "Zegar Postępu",
     icon: "",
     button: true,
-    onChange: () => new CRPClockApp().render(true),
+    onChange: async () => {
+      const allClock = game.items.filter(i => i.type === "clock")
+      const content = await foundry.applications.handlebars.renderTemplate(
+        "systems/crp/templates/dialogs/wybor-zegara.hbs",
+        {
+          allClock: allClock
+        },
+      );
+await new foundry.applications.api.DialogV2({
+  window: {
+    title: "Wybór Zegaru"
+  },
+  content: content,
+  buttons: [
+    {
+      action: "create",
+      label: "Stwórz Nowy",
+      callback: async (event, button, dialog) => {
+        const clock = await Item.create({
+          name: "Nowy Zegar",
+          type: "clock" // <-- change to your system's item type
+        });
+        clock.sheet.render({ force: true });
+      }
+    },
+    {
+      action: "select",
+      label: "Wybierz",
+      callback: async (event, button, dialog) => {
+        const select = dialog.element.querySelector(".existing-clock");
+        const clock = await fromUuid(select.value);
+        clock?.sheet.render({ force: true });
+      }
+    }
+  ]
+}).render({ force: true });
+    }
   };
 });
 

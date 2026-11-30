@@ -1,0 +1,10 @@
+<section>
+    <div>
+        <label>Wybierz Istniejący zegar</label>
+        <select class="existing-clock">
+            {{#each allClock as |clock|}}
+                <option value="{{clock.uuid}}">{{clock.name}}</option>
+            {{/each}}
+        </select>
+    </div>
+</section>

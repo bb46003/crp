@@ -1,5 +1,5 @@
-const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
-
+const { HandlebarsApplicationMixin } = foundry.applications.api;
+const { sheets } = foundry.applications;
 const { TypeDataModel } = foundry.abstract;
 const fields = foundry.data.fields;
 const CLOCK_SEGMENTS = 12;
@@ -34,8 +34,9 @@ theme: new fields.StringField({
   choices: CLOCK_THEMES,
 }),
       // indeks (0–11) aktywnego segmentu albo null
-      active: new fields.NumberField({ required: true, nullable: true, integer: true, min: 0, max: CLOCK_SEGMENTS - 1, initial: null }),
+      activeSegment: new fields.NumberField({ required: true, nullable: true, integer: true, min: 0, max: CLOCK_SEGMENTS - 1, initial: 0 }),
       description: new fields.HTMLField({ required: true, blank: true, initial: "" }),
+      avtiveClock: new fields.BooleanField({required: true, initial: false})
     };
   }
 
@@ -54,9 +55,9 @@ const THEME_FOLDERS = {
 const file = (folder, i, extention) =>
   `${ASSETS}/${folder}/segment_${String(i + 1).padStart(2, "0")}.${extention}`;
 
-export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
+export class CRPClockApp extends HandlebarsApplicationMixin(sheets.ItemSheetV2) {
   static DEFAULT_OPTIONS = {
-    id: "crp-clock",
+    id: "crp-clock-{id}",
     classes: ["crp-clock"],
     tag: "form",
     window: { title: "crp.clock", resizable: true },
@@ -77,13 +78,13 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
     body: { template: "systems/crp/templates/clock.hbs" },
   };
 
-  /** Aktualny stan zegara (instancja CRPClockModel) */
+  /** Aktualny stan zegara (system data Itemu) */
   get clock() {
-    return game.settings.get("crp", "clock");
+    return this.document.system;
   }
 
-  /** Ustawienia świata może zapisywać tylko GM */
-  get editable() {
+  /** Edycja tylko dla GM (lub zmień na this.document.isOwner) */
+  get isEditable() {
     return game.user.isGM;
   }
 
@@ -94,7 +95,7 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
     context.base = `${ASSETS}/zegar_pusty.png`;
     context.overlays = clock.segments.flatMap((seg, i) => {
-      if (clock.active === i) return [{ state: "active", src: file("aktywny", i, "png") }];
+      if (clock.activeSegment === i) return [{ state: "active", src: file("aktywny", i, "png") }];
       if (seg.used) {
         const folder = seg.success ? folders.success : folders.fail;
         return [{ state: seg.success ? "success" : "fail", src: file(folder, i, "webp") }];
@@ -102,49 +103,48 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
       return [];
     });
 
-    context.hasActive = clock.active !== null;
-    context.activeNumber = clock.active !== null ? clock.active + 1 : null;
+    context.hasActive = clock.activeSegment !== null;
+    context.activeNumber = clock.activeSegment !== null ? clock.activeSegment + 1 : null;
     context.canActivate = !context.hasActive && clock.filled < CLOCK_SEGMENTS;
     context.filled = clock.filled;
     context.total = CLOCK_SEGMENTS;
-
+    context.name = this.item.name;
+    context.item = this.document;
     context.clock = clock;
     context.fields = clock.schema.fields;
-    context.editable = this.editable;
+    context.editable = this.isEditable;
     context.enrichedDescription = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
-      clock.description, { relativeTo: null },
+      clock.description, { relativeTo: this.document },
     );
     return context;
   }
 
-  /** Pomocnik: zapis całego stanu do ustawienia */
-  async save(data) {
-    if (!this.editable) return;
-    await game.settings.set("crp", "clock", data);
-    // render() wywoła onChange ustawienia, ale u siebie odświeżamy od razu
-    this.clock.theme = data.theme;
-    this.render();
+  /** Zapis zmian do Itemu. `changes` to ścieżki względem `system`. */
+  async save(changes) {
+    if (!this.isEditable) return;
+    await this.document.update({ system: changes });
+    // Item.update sam odświeży sheet, więc osobny render() nie jest potrzebny
   }
 
   static async #onSubmit(event, form, formData) {
-    const data = foundry.utils.mergeObject(this.clock.toObject(), formData.object);
-    await this.save(data);
+    const data = foundry.utils.expandObject(formData.object);
+    // Pola formularza powinny mieć name="system.xxx", więc wyciągamy część system
+    await this.document.update(data);
   }
 
   static async #onActivateNext() {
     const clock = this.clock;
     const next = clock.segments.findIndex((s) => !s.used);
-    if (next === -1 || clock.active !== null) return;
-    await this.save({ ...clock.toObject(), active: next });
+    if (next === -1 || clock.activeSegment !== null) return;
+    await this.save({ activeSegment: next });
   }
 
   static async #onResolveSegment(event, target) {
     const clock = this.clock;
-    if (clock.active === null) return;
-    const data = clock.toObject();
-    data.segments[clock.active] = { used: true, success: target.dataset.success === "true" };
-    data.active = null;
-    await this.save(data);
+    if (clock.activeSegment === null) return;
+    const segments = clock.toObject().segments;
+    segments[clock.activeSegment] = { used: true, success: target.dataset.success === "true" };
+    await this.save({ segments, activeSegment: null });
   }
 
   static async #onReset() {
@@ -153,9 +153,7 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
       content: "<p>Wyczyścić wszystkie segmenty?</p>",
     });
     if (!confirmed) return;
-    const data = this.clock.toObject();
-    data.segments = data.segments.map(() => ({ used: false, success: false }));
-    data.active = null;
-    await this.save(data);
+    const segments = this.clock.toObject().segments.map(() => ({ used: false, success: false }));
+    await this.save({ segments, activeSegment: null });
   }
 }

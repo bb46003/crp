@@ -2335,4 +2335,15 @@ nav.crp-tabs {
     position: static;      /* zamiast absolute */
     padding: 0 1em 1em;
   }
+  .description{
+        padding: 12px 16px;
+    font-size: 18px;
+    line-height: 1.6;
+    border: 1px solid #444;
+    border-radius: 6px;
+    min-height: 120px;
+    height: auto;
+    overflow: visible;
+    background: rgba(0, 0, 0, 0.2);
+  }
 }
