@@ -1,5 +1,6 @@
 import { CRPRoll } from "./rolls/roll.mjs";
 import { CRPChatMessage } from "./chat/chatMessage.mjs";
+import { CRPClockApp } from "./app/clock.mjs";
 
 export class CRPSocketHandler {
   constructor() {
@@ -84,6 +85,24 @@ export class CRPSocketHandler {
             });
             await chat.maneuverToChat();
           }
+          break;
+        }
+        case "renderZegar": {
+          const item = await fromUuid(data.zegar);
+          if (!item) return;
+          CRPClockApp.show(item); // show() robi new + render({ force: true })
+          break;
+        }
+        case "refreshZegar": {
+          const item = await fromUuid(data.zegar);
+          if (!item) return;
+          CRPClockApp.refresh(item); // show() robi new + render({ force: true })
+          break;
+        }
+        case "closeZegar": {
+          const item = await fromUuid(data.zegar);
+          if (!item) return;
+          CRPClockApp.close(item); // show() robi new + render({ force: true })
           break;
         }
       }

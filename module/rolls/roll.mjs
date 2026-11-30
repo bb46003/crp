@@ -83,12 +83,14 @@ export class CRPRoll {
     const shields = dice.filter((d) => d === 10).length;
     const showSymbols = eagles > 0 || shields > 0;
     const actorDoc = actor instanceof Actor ? actor : await fromUuid(actor);
-    const agoniaResult = agonia ? this.agoniaResult(actorDoc, success, critical) : "";
+    const agoniaResult = agonia
+      ? this.agoniaResult(actorDoc, success, critical)
+      : "";
     let maneuver = undefined;
     if (useManeuver) {
       maneuver = actor.flags?.crp?.maneuver;
       if (attack) {
-        const offenceModifier = maneuver?.offenceModifier ?? 0 ;
+        const offenceModifier = maneuver?.offenceModifier ?? 0;
         const defenseModifier = maneuver?.defenseModifier ?? 0;
         const additionaTestAfterHit = maneuver?.additionaTestAfterHit ?? 0;
         if (

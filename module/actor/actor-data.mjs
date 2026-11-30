@@ -389,10 +389,10 @@ export class CRPActorData extends TypeDataModel {
     }
     this.derived.initiativeWeaponModifier = Math.min(leftHandMod, rightHandMod);
   }
-  _prepareMaxHealth(){
+  _prepareMaxHealth() {
     const strength = this.attributes.strength.value;
     const character = this.attributes.character.value;
-    this.derived.health.max = strength + character
+    this.derived.health.max = strength + character;
   }
 }
 
@@ -412,7 +412,7 @@ export class CRPNPCKnechtData extends CRPActorData {
       this.derived.initiativeWeaponModifier +
       this.derived.initiativeArmorModifier;
   }
-  _prepareMaxHealth(){
+  _prepareMaxHealth() {
     this.derived.health.max = this.npc.attributes;
   }
 }
@@ -433,7 +433,7 @@ export class CRPNPCRycerzData extends CRPActorData {
   _prepareManeuverPoints() {
     this.derived.maneuver.max = 2 * this.npc.attributes;
   }
-  _prepareMaxHealth(){
+  _prepareMaxHealth() {
     this.derived.health.max = this.npc.attributes;
   }
 }

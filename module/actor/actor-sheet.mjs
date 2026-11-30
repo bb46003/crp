@@ -120,7 +120,7 @@ export class CRPActorSheet extends api.HandlebarsApplicationMixin(
       npcSheetLocked: npcSheetLocked,
       tokenImg: tokenImg,
       isToken: isToken,
-      isEditable: this.isEditable()
+      isEditable: this.isEditable(),
     });
 
     return context;
@@ -246,9 +246,7 @@ export class CRPActorSheet extends api.HandlebarsApplicationMixin(
     });
     const section = this.element.querySelector(".tab.active");
     section.scrollTop = this.y;
-
   }
-
 
   #customDragStart(event) {
     const li = event.currentTarget;
@@ -658,7 +656,7 @@ export class CRPActorSheet extends api.HandlebarsApplicationMixin(
                 img: itemDoc.img,
               },
             };
-          
+
             break;
           case "leftHand":
             updateData = {
@@ -669,15 +667,15 @@ export class CRPActorSheet extends api.HandlebarsApplicationMixin(
               },
             };
             const rightHandID = this.actor.system.equipment.rightHand.id;
-            if(rightHandID === itemDoc.id){
+            if (rightHandID === itemDoc.id) {
               updateData = {
                 ...updateData,
-              ["system.equipment.rightHand"]: {
-                id: "",
-                name: "",
-                img: "",
-              }
-            };
+                ["system.equipment.rightHand"]: {
+                  id: "",
+                  name: "",
+                  img: "",
+                },
+              };
             }
             if (
               itemDoc.system.skill === "twoHanded" ||
@@ -689,12 +687,12 @@ export class CRPActorSheet extends api.HandlebarsApplicationMixin(
                   name: itemDoc.name,
                   img: itemDoc.img,
                 },
-              ["system.equipment.leftHand"]: {
-                id: itemDoc.id,
-                name: itemDoc.name,
-                img: itemDoc.img,
-              },
-            };
+                ["system.equipment.leftHand"]: {
+                  id: itemDoc.id,
+                  name: itemDoc.name,
+                  img: itemDoc.img,
+                },
+              };
             }
             break;
           case "rightHand":
@@ -707,15 +705,15 @@ export class CRPActorSheet extends api.HandlebarsApplicationMixin(
               },
             };
             const leftHandID = this.actor.system.equipment.leftHand.id;
-            if(leftHandID === itemDoc.id){
+            if (leftHandID === itemDoc.id) {
               updateData = {
                 ...updateData,
-              ["system.equipment.leftHand"]: {
-                id: "",
-                name: "",
-                img: "",
-              }
-            };
+                ["system.equipment.leftHand"]: {
+                  id: "",
+                  name: "",
+                  img: "",
+                },
+              };
             }
             if (
               itemDoc.system.skill === "twoHanded" ||
@@ -889,7 +887,6 @@ export class CRPActorSheet extends api.HandlebarsApplicationMixin(
       return isEditable && locked;
     }
   }
-
 }
 
 function isNPCActor(actor) {

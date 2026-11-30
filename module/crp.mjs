@@ -36,7 +36,7 @@ import { CRPToken } from "./tokens.mjs";
 import { CRPChatMessage } from "./chat/chatMessage.mjs";
 import { CRPChatLog } from "./chat/chatLog.mjs";
 import { CRPSocketHandler } from "./socket-handler.mjs";
-import { CRPClockApp, CRPClockModel } from "./app/clock.mjs";
+import { CRPClockItem, CRPClockModel, CRPClockApp } from "./app/clock.mjs";
 
 Hooks.once("init", () => {
   game.settings.register("crp", "characterSheetsLocked", {
@@ -46,13 +46,12 @@ Hooks.once("init", () => {
     default: false,
     onChange: refreshCharacterSheetLocks,
   });
-game.settings.register("crp", "clock", {
-  scope: "world",
-  config: false,
-  type: CRPClockModel,
-  default: new CRPClockModel().toObject(),
-  onChange: () => foundry.applications.instances.get("crp-clock")?.render(),
-});
+  game.settings.register("crp", "clockThemes", {
+    scope: "client", // osobno dla każdego gracza, zapis w przeglądarce
+    config: false, // bez wpisu w menu ustawień
+    type: Object,
+    default: {}, // { [uuid itemu]: "klucz_motywu" }
+  });
 
   // NAJPIERW MODELE ITEMÓW (PRZED WSZYSTKIM)
   CONFIG.Item = CONFIG.Item || {};
@@ -136,7 +135,7 @@ game.settings.register("crp", "clock", {
     types: ["trait", "flaw"],
     makeDefault: true,
   });
- foundry.documents.collections.Items.registerSheet("crp", CRPClockApp, {
+  foundry.documents.collections.Items.registerSheet("crp", CRPClockItem, {
     types: ["clock"],
     makeDefault: true,
   });
@@ -176,58 +175,82 @@ Hooks.once("ready", async () => {
     // reload to apply changes
     window.location.reload();
   }
+  const allClock = game.items.filter((i) => i.type === "clock");
+  allClock.forEach(async (clock) => {
+    if (clock.system.avtiveClock) {
+      if (game.user.isGM) {
+        clock.sheet.render({ force: true });
+      } else {
+        CRPClockApp.show(clock);
+      }
+    }
+  });
 });
 Hooks.on("getSceneControlButtons", (controls) => {
-  controls.tokens.tools.crpTools = {
-    name: "crpTools",
-    title: "CRP GM Panel",
-    icon: "",
-    button: true,
-    onChange: () => new CRPGMPanel().render(true),
-  };
-   controls.tokens.tools.crpClock = {
-    name: "crpClock",
-    title: "Zegar Postępu",
-    icon: "",
-    button: true,
-    onChange: async () => {
-      const allClock = game.items.filter(i => i.type === "clock")
-      const content = await foundry.applications.handlebars.renderTemplate(
-        "systems/crp/templates/dialogs/wybor-zegara.hbs",
-        {
-          allClock: allClock
-        },
-      );
-await new foundry.applications.api.DialogV2({
-  window: {
-    title: "Wybór Zegaru"
-  },
-  content: content,
-  buttons: [
-    {
-      action: "create",
-      label: "Stwórz Nowy",
-      callback: async (event, button, dialog) => {
-        const clock = await Item.create({
-          name: "Nowy Zegar",
-          type: "clock" // <-- change to your system's item type
+  if (game.user.isGM) {
+    controls.tokens.tools.crpTools = {
+      name: "crpTools",
+      title: "CRP GM Panel",
+      icon: "",
+      button: true,
+      onChange: () => new CRPGMPanel().render(true),
+    };
+    controls.tokens.tools.crpClock = {
+      name: "crpClock",
+      title: "Zegar Postępu",
+      icon: "",
+      button: true,
+      onChange: async () => {
+        const allClock = game.items.filter((i) => i.type === "clock");
+        let activeClock = false;
+        allClock.forEach(async (clock) => {
+          if (clock.system.avtiveClock) {
+            if (game.user.isGM) {
+              clock.sheet.render({ force: true });
+              activeClock = true;
+            }
+          }
         });
-        clock.sheet.render({ force: true });
-      }
-    },
-    {
-      action: "select",
-      label: "Wybierz",
-      callback: async (event, button, dialog) => {
-        const select = dialog.element.querySelector(".existing-clock");
-        const clock = await fromUuid(select.value);
-        clock?.sheet.render({ force: true });
-      }
-    }
-  ]
-}).render({ force: true });
-    }
-  };
+        if (!activeClock) {
+          const content = await foundry.applications.handlebars.renderTemplate(
+            "systems/crp/templates/dialogs/wybor-zegara.hbs",
+            {
+              allClock: allClock,
+            },
+          );
+          await new foundry.applications.api.DialogV2({
+            window: {
+              title: "Wybór Zegaru",
+            },
+            content: content,
+            buttons: [
+              {
+                action: "create",
+                label: "Stwórz Nowy",
+                callback: async (event, button, dialog) => {
+                  const clock = await Item.create({
+                    name: "Nowy Zegar",
+                    type: "clock", // <-- change to your system's item type
+                  });
+                  clock.sheet.render({ force: true });
+                },
+              },
+              {
+                action: "select",
+                label: "Wybierz",
+                callback: async (event, button, dialog) => {
+                  const select =
+                    dialog.element.querySelector(".existing-clock");
+                  const clock = await fromUuid(select.value);
+                  clock?.sheet.render({ force: true });
+                },
+              },
+            ],
+          }).render({ force: true });
+        }
+      },
+    };
+  }
 });
 
 Hooks.once("diceSoNiceReady", async (dice3d) => {

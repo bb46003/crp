@@ -132,7 +132,8 @@
       "shield": "Tarcza",
       "stuff": "Przedmiot",
       "trait": "Wada/Zaleta",
-      "weapon": "Broń"
+      "weapon": "Broń",
+      "clock": "Zegar"
     }
   }
 }

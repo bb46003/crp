@@ -391,51 +391,51 @@ export class CRPActor extends Actor {
 
     return true;
   }
-async applyWoundsState() {
+  async applyWoundsState() {
     const hp = this.system.derived.health.value;
     const update = {};
 
     const actorType = ["character", "npc-rycerz"].includes(this.type);
 
     if (hp <= 0 && actorType) {
-        if (!this.system.state.bleeding) {
-            update["system.state.bleeding"] = true;
-        }
+      if (!this.system.state.bleeding) {
+        update["system.state.bleeding"] = true;
+      }
 
-        await this.toggleStatusEffectOnce("bleeding", true);
+      await this.toggleStatusEffectOnce("bleeding", true);
     } else if (hp <= 0) {
-        update["system.state.life"] = "dead";
-        await this.toggleStatusEffectOnce("dead", true, { overlay: true });
+      update["system.state.life"] = "dead";
+      await this.toggleStatusEffectOnce("dead", true, { overlay: true });
     }
 
     if (hp > 0) {
-        update["system.state.bleeding"] = false;
-        update["system.state.unconscious"] = false;
-        update["system.state.life"] = "alive";
-        update["system.state.agony"] = false;
+      update["system.state.bleeding"] = false;
+      update["system.state.unconscious"] = false;
+      update["system.state.life"] = "alive";
+      update["system.state.agony"] = false;
 
-        await this.toggleStatusEffectOnce("unconscious", false);
-        await this.toggleStatusEffectOnce("dead", false);
-        await this.toggleStatusEffectOnce("bleeding", false);
-        await this.toggleStatusEffectOnce("agonia", false);
+      await this.toggleStatusEffectOnce("unconscious", false);
+      await this.toggleStatusEffectOnce("dead", false);
+      await this.toggleStatusEffectOnce("bleeding", false);
+      await this.toggleStatusEffectOnce("agonia", false);
     }
 
     if (Object.keys(update).length) {
-        await this.update(update);
+      await this.update(update);
     }
-}
+  }
   async toggleStatusEffectOnce(statusId, active, options = {}) {
-    const isApplied = this.appliedEffects.some(
-        (effect) => effect.statuses?.has(statusId)
+    const isApplied = this.appliedEffects.some((effect) =>
+      effect.statuses?.has(statusId),
     );
 
     if (isApplied !== active) {
-        await this.toggleStatusEffect(statusId, {
-            ...options,
-            active
-        });
+      await this.toggleStatusEffect(statusId, {
+        ...options,
+        active,
+      });
     }
-}
+  }
   async applyDamage(amount) {
     if (amount <= 0) return;
 
@@ -461,7 +461,6 @@ async applyWoundsState() {
     await this.update({
       "system.derived.health.value": newHp,
     });
-
   }
 
   //rzeczy do zrobienia przed stworzeniem Aktora
@@ -553,13 +552,15 @@ async applyWoundsState() {
   }
   async defenceOption(defenderActor, skillKey) {
     if (skillKey === "range") {
-      return [{ skill: "athletics", label: "CRP.defence.evade", name:""}];
+      return [{ skill: "athletics", label: "CRP.defence.evade", name: "" }];
     }
     const defenderLeftHand = defenderActor.system.equipment.leftHand;
     const defenderRightHand = defenderActor.system.equipment.rightHand;
     const leftHandItem = await defenderActor.items.get(defenderLeftHand.id);
     const rightHandItem = await defenderActor.items.get(defenderRightHand.id);
-    const defendeOption = [{ skill: "athletics", label: "CRP.defence.evade", name:"" }];
+    const defendeOption = [
+      { skill: "athletics", label: "CRP.defence.evade", name: "" },
+    ];
     if (
       rightHandItem?.type === "weapon" &&
       rightHandItem?.system?.skill !== "range"
@@ -589,15 +590,14 @@ async applyWoundsState() {
         shield: true,
       });
     }
-    if(skillKey === "brawl"){
-      if(leftHandItem === undefined || rightHandItem === undefined){
+    if (skillKey === "brawl") {
+      if (leftHandItem === undefined || rightHandItem === undefined) {
         defendeOption.push({
           skill: "brawl",
           label: "CRP.defence.pary",
           name: "Bez Broni",
         });
       }
-
     }
     return defendeOption;
   }

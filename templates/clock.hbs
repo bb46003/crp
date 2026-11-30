@@ -1,46 +1,69 @@
 <section class="crp-clock-body">
+  <div class="flexrow">
+    <h4>Ilość Sukcesów : {{success}}</h4>
+    <h4>Ilość Porażek : {{fails}}</h4>
+  </div>
   <div class="clock">
-    <img class="clock-base" src="{{base}}" alt="">
+    <img class="clock-base" src="{{base}}" alt="" />
     {{#each overlays}}
-      <img class="clock-overlay {{state}}" src="{{src}}" alt="">
+      <img class="clock-overlay {{state}}" src="{{src}}" alt="" />
     {{/each}}
   </div>
 
   <div class="clock-controls">
     <label>Obecny segment: </label>
-    <span>{{#if hasActive}}<strong>{{activeNumber}}</strong>{{else}}{{filled}}{{/if}}/ {{total}}</span>
+    <span>{{#if hasActive}}<strong
+        >{{activeNumber}}</strong>{{else}}{{filled}}{{/if}}/
+      {{total}}</span>
 
     {{#if editable}}
       {{#if canActivate}}
-        <button type="button" data-action="activateNext">Aktywuj następny segment</button>
+        <button type="button" data-action="activateNext">Aktywuj następny
+          segment</button>
       {{/if}}
       {{#if hasActive}}
-        <button type="button" data-action="resolveSegment" data-success="true">Sukces</button>
-        <button type="button" data-action="resolveSegment" data-success="false">Porażka</button>
+        <button
+          type="button"
+          data-action="resolveSegment"
+          data-success="true"
+        >Sukces</button>
+        <button
+          type="button"
+          data-action="resolveSegment"
+          data-success="false"
+        >Porażka</button>
       {{/if}}
-  <div class="clock-theme">
-    <label>Motyw</label>
-    {{formInput fields.theme name="system.theme" value=clock.theme}}
-  </div>
-  <div class="form-group">
-  <label>Nazwa Zegara</label>
-  <input name="name" type="text" value="{{name}}">
-  </div>
-  <div class="description">
-    <label>Opis</label>
-    {{formInput fields.description
-        name="system.description"
-        value=clock.description
-        enriched=enrichedDescription
-        toggled=true
-        documentUUID=document.uuid}}
-  </div>
-  <div class="form-group">
-    <button data-action="resetClock">Resetuj Zegar</button>
-  </div>
-  <div class="form-group">
-    <button data-action="activeClock">Aktywuj Zegar</button>
-  </div>
-  {{/if}}
+      <div class="clock-theme">
+        <label>Motyw</label>
+        {{formInput fields.theme name="system.theme" value=clock.theme}}
+      </div>
+      <div class="form-group">
+        <label>Nazwa Zegara</label>
+        <input name="name" type="text" value="{{name}}" />
+      </div>
+      <div class="description">
+        <label>Opis</label>
+        {{formInput
+          fields.description
+          name="system.description"
+          value=clock.description
+          enriched=enrichedDescription
+          toggled=true
+          documentUUID=document.uuid
+        }}
+      </div>
+      <div class="form-group">
+        <button data-action="resetClock">Resetuj Zegar</button>
+      </div>
+      <div class="form-group">
+        <button data-action="activeClock">{{#if clock.avtiveClock}}Zamknij Zegar{{else}}
+            Aktywuj Zegar{{/if}}</button>
+      </div>
+    {{else}}
+      <div class="clock-theme">
+        <label>Motyw</label>
+        {{formInput fields.theme name="theme" value=theme}}
+      </div>
+    {{/if}}
   </div>
 </section>
