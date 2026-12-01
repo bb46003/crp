@@ -2353,11 +2353,18 @@ nav.crp-tabs {
     overflow: visible;
     background: rgba(0, 0, 0, 0.2);
   }
+    .clock-overlay:not(.active) {
+    rotate: -14.5Deg;
+  }
+
 }
 .crp-clock-app {
   .window-header {
     .header-control.icon.fa-solid.fa-xmark {
       display: none;
     }
+  }
+    .clock-overlay:not(.active) {
+    rotate: -14.5Deg;
   }
 }

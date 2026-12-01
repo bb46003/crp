@@ -220,3 +220,47 @@ CRP.maneuvers = Object.freeze({
     additionaTestAfterHit: [],
   },
 });
+
+CRP.clockTypes = Object.freeze({
+  race: "Wyścig z czasem",
+  threat: "Zagrożenie / Śledzenie",
+  chase: "Pościg"
+})
+CRP.quartsTypeLabels = Object.freeze({
+  royal: "Królewski",
+  hostile: "Wrogi",
+  tailing: "Śledzenie",
+});
+
+// Które typy kwart są dozwolone dla danego typu zegara
+CRP.clockQuartsTypes = Object.freeze({
+  race: [],
+  threat: ["royal", "hostile", "tailing"],
+  chase: ["chase"],
+});
+CRP.quartsTypes = Object.freeze({
+  royal: [
+    { title: "Faza Cienia", modifier: 0 },
+    { title: "Faza Czujności", modifier: -1 },
+    { title: "Kontratak Informacyjny", modifier: -2 },
+    { title: "Spalona Ziemia", modifier: -3 },
+  ],
+  hostile: [
+    { title: "Faza Cienia", modifier: -1 },
+    { title: "Aktywna Obława", modifier: -2 },
+    { title: "Blokada", modifier: -3 },
+    { title: "Loch i Topór", modifier: 0 }, // brak modyfikatora w zasadach
+  ],
+  tailing: [
+    { title: "Rutyna", modifier: 0 },
+    { title: "Niepokój", modifier: 0 },
+    { title: "Kontrinwigilacja", modifier: 0 },
+    { title: "Zerwanie kontaktu", modifier: 0 },
+  ],
+  chase: [
+    { title: "Granica kontaktu", modifier: 0 },
+    { title: "Rosnący dystans", modifier: 0 },
+    { title: "Równe tempo", modifier: 0 },
+    { title: "Deptanie po piętach", modifier: 0 },
+  ],
+})

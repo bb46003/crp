@@ -51,9 +51,60 @@ export class CRPClockModel extends TypeDataModel {
         initial: "",
       }),
       avtiveClock: new fields.BooleanField({ required: true, initial: false }),
+      type: new fields.StringField({
+        required: true,
+        choices: CONFIG.CRP.clockTypes,
+        initial: "race",
+      }),
+      quarts: new fields.ArrayField(
+        new fields.SchemaField({
+          title: new fields.StringField({ required: true, blank: false }),
+          modifier: new fields.NumberField({ required: true, integer: true }),
+        })
+      ),
+      quartsType: new fields.StringField({
+        required: true,
+        choices: CONFIG.CRP.quartsTypeLabels,
+        initial: "royal",
+      }),
     };
   }
-
+  prepareDerivedData() {
+    super.prepareDerivedData();
+    this.prepareQuarts();
+    this.prepareActiveSegment();
+  }
+  prepareQuarts() {
+    const type = this.type;
+    let quartsType = this.quartsType;
+    if(type === "chase") {
+      quartsType = "chase";
+    }
+    const allowedTypes = CONFIG.CRP.clockQuartsTypes[type];
+    if (allowedTypes.includes(quartsType)) {
+      this.quarts = CONFIG.CRP.quartsTypes[quartsType] ?? [];
+    }
+  }
+  prepareActiveSegment(){
+    if(this.type !== "race" && this.activeSegment === 0) {
+      this.activeSegment = 0;
+      this.segments = this.segments.map((s, i) => {
+        if(i === 0) {
+          return { used: true, success: true };
+        }
+        return { used: false, success: false };
+      });
+    }
+    if(this.type === "chase" && this.activeSegment === null) {
+      this.activeSegment = 5;
+      this.segments = this.segments.map((s, i) => {
+        if(i < 6) { 
+          return { used: true, success: true };
+        }
+        return { used: false, success: false };
+      });
+    }
+  }
   get filled() {
     return this.segments.filter((s) => s.used).length;
   }
@@ -90,6 +141,7 @@ export class CRPClockItem extends HandlebarsApplicationMixin(
     },
     actions: {
       activateNext: CRPClockItem.#onActivateNext,
+      activePrevious: CRPClockItem.#onActivePrevious,
       resolveSegment: CRPClockItem.#onResolveSegment,
       resetClock: CRPClockItem.#onReset,
       activeClock: CRPClockItem.#activeClock,
@@ -134,9 +186,15 @@ export class CRPClockItem extends HandlebarsApplicationMixin(
         clock.description,
         { relativeTo: this.document },
       );
+    context.activeQuarts = this.prepareActiveQuarts();
     return context;
   }
-
+prepareActiveQuarts(){
+  const currentSegment = this.clock.activeSegment;
+  if(currentSegment === null) return 0;
+ const quartIndex = Math.floor(currentSegment / 3);
+  return quartIndex ?? null;
+}
   /** Zapis zmian do Itemu. `changes` to ścieżki względem `system`. */
   async save(changes) {
     if (!this.isEditable) return;
@@ -158,11 +216,37 @@ export class CRPClockItem extends HandlebarsApplicationMixin(
     });
   }
 
-  static async #onActivateNext() {
+  static async #onActivateNext(event) {
     const clock = this.clock;
     const next = clock.segments.findIndex((s) => !s.used);
-    if (next === -1 || clock.activeSegment !== null) return;
-    await this.save({ activeSegment: next });
+    if (next === -1  ) return;
+   
+    if(this.clock.type !== "race") {
+       const segments = clock.toObject().segments;
+    segments[next] = {
+      used: true,
+      success: true
+    };
+    await this.save({ segments: segments, activeSegment: next });
+    }else{
+       await this.save({ activeSegment: next });
+    }
+ 
+  }
+  static async #onActivePrevious(event) {
+    const clock = this.clock;
+const prev = clock.segments.findLastIndex((s) => s.used);
+    if (prev === 0) return;
+
+    if(this.clock.type !== "race") {
+       const segments = clock.toObject().segments;
+    segments[prev] = {
+      used: false,
+      success: false
+    };
+    await this.save({ segments, activeSegment: prev-1 }); 
+     }
+    
   }
 
   static async #onResolveSegment(event, target) {
@@ -182,10 +266,29 @@ export class CRPClockItem extends HandlebarsApplicationMixin(
       content: "<p>Wyczyścić wszystkie segmenty?</p>",
     });
     if (!confirmed) return;
-    const segments = this.clock
+    let activeSegment = this.clock.type !== "race" ? 0 : null;
+       let segments = this.clock
       .toObject()
       .segments.map(() => ({ used: false, success: false }));
-    await this.save({ segments, activeSegment: null });
+    if(this.clock.type === "chase") {
+      activeSegment = 5;
+      segments = segments.map((s, i) => {
+        if(i < 6) {
+          return { used: true, success: true };
+        }
+        return { used: false, success: false };
+      });
+    }
+    if(this.clock.type === "threat") {
+      segments = segments.map((s, i) => {
+        if(i < 1) {
+          return { used: true, success: true };
+        }
+        return { used: false, success: false };
+      });
+    }
+ 
+    await this.save({ segments: segments, activeSegment: activeSegment });
   }
   static async #activeClock() {
     const isActive = this.item.system.avtiveClock;
@@ -303,7 +406,7 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const context = await super._prepareContext(options);
     const system = this.data.system;
     const theme = this.theme;
-
+    context.clock = system;
     context.name = this.data.name;
     context.base = `${ASSETS}/zegar_pusty.png`;
     const {overlays, success, fails} = buildOverlays(system, theme);
@@ -325,9 +428,15 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
         system.description,
         { relativeTo: this.data },
       );
+    context.activeQuarts = this.prepareActiveQuarts();
     return context;
   }
-
+prepareActiveQuarts(){
+  const currentSegment = this.data.system.activeSegment;
+  if(currentSegment === null) return 0;
+ const quartIndex = Math.floor(currentSegment / 3);
+  return quartIndex ?? null;
+}
   /* ---------- lifecycle ---------- */
 
   _onFirstRender(context, options) {
@@ -387,24 +496,37 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
 }
 function buildOverlays(clock, theme) {
   const folders = THEME_FOLDERS[theme] ?? THEME_FOLDERS.default;
+  const isRace = clock.type === "race";
   let success = 0;
   let fails = 0;
 
   const overlays = clock.segments.flatMap((seg, i) => {
-    if (clock.activeSegment === i)
+    const isActive = clock.activeSegment === i;
+
+    // race: active replaces everything else (old behavior)
+    if (isRace && isActive) {
       return [{ state: "active", src: file("aktywny", i, "png") }];
+    }
+
+    const result = [];
 
     if (seg.used) {
       if (seg.success) success++;
       else fails++;
 
       const folder = seg.success ? folders.success : folders.fail;
-      return [{
+      result.push({
         state: seg.success ? "success" : "fail",
         src: file(folder, i, "webp"),
-      }];
+      });
     }
-    return [];
+
+    // non-race: active is added on top of the used overlay
+    if (isActive) {
+      result.push({ state: "active", src: file("aktywny", i, "png") });
+    }
+
+    return result;
   });
 
   return { overlays, success, fails };
