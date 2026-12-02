@@ -60,7 +60,7 @@ export class CRPClockModel extends TypeDataModel {
         new fields.SchemaField({
           title: new fields.StringField({ required: true, blank: false }),
           modifier: new fields.NumberField({ required: true, integer: true }),
-        })
+        }),
       ),
       quartsType: new fields.StringField({
         required: true,
@@ -77,7 +77,7 @@ export class CRPClockModel extends TypeDataModel {
   prepareQuarts() {
     const type = this.type;
     let quartsType = this.quartsType;
-    if(type === "chase") {
+    if (type === "chase") {
       quartsType = "chase";
     }
     const allowedTypes = CONFIG.CRP.clockQuartsTypes[type];
@@ -85,20 +85,20 @@ export class CRPClockModel extends TypeDataModel {
       this.quarts = CONFIG.CRP.quartsTypes[quartsType] ?? [];
     }
   }
-  prepareActiveSegment(){
-    if(this.type !== "race" && this.activeSegment === 0) {
+  prepareActiveSegment() {
+    if (this.type !== "race" && this.activeSegment === 0) {
       this.activeSegment = 0;
       this.segments = this.segments.map((s, i) => {
-        if(i === 0) {
+        if (i === 0) {
           return { used: true, success: true };
         }
         return { used: false, success: false };
       });
     }
-    if(this.type === "chase" && this.activeSegment === null) {
+    if (this.type === "chase" && this.activeSegment === null) {
       this.activeSegment = 5;
       this.segments = this.segments.map((s, i) => {
-        if(i < 6) { 
+        if (i < 6) {
           return { used: true, success: true };
         }
         return { used: false, success: false };
@@ -167,7 +167,7 @@ export class CRPClockItem extends HandlebarsApplicationMixin(
     const context = await super._prepareContext(options);
     const clock = this.clock;
     context.base = `${ASSETS}/zegar_pusty.png`;
-    const {overlays, success, fails} = buildOverlays(clock, clock.theme);
+    const { overlays, success, fails } = buildOverlays(clock, clock.theme);
     context.overlays = overlays;
     context.success = success;
     context.fails = fails;
@@ -190,12 +190,12 @@ export class CRPClockItem extends HandlebarsApplicationMixin(
     context.activeQuarts = this.prepareActiveQuarts();
     return context;
   }
-prepareActiveQuarts(){
-  const currentSegment = this.clock.activeSegment;
-  if(currentSegment === null) return 0;
- const quartIndex = Math.floor(currentSegment / 3);
-  return quartIndex ?? null;
-}
+  prepareActiveQuarts() {
+    const currentSegment = this.clock.activeSegment;
+    if (currentSegment === null) return 0;
+    const quartIndex = Math.floor(currentSegment / 3);
+    return quartIndex ?? null;
+  }
   /** Zapis zmian do Itemu. `changes` to ścieżki względem `system`. */
   async save(changes) {
     if (!this.isEditable) return;
@@ -210,6 +210,29 @@ prepareActiveQuarts(){
   static async #onSubmit(event, form, formData) {
     const data = foundry.utils.expandObject(formData.object);
     // Pola formularza powinny mieć name="system.xxx", więc wyciągamy część system
+    const target = event.target;
+    const changeName = target.value;
+    const item = this.document; // zmień na this.item, jeśli tak nazywasz dokument
+    const segmentCount = item.system.segments.length;
+    if(target.name.includes("type")) {
+    if (changeName === "chase") {
+      data.system ??= {};
+      data.system.activeSegment = 5;
+      data.system.segments = Array.from({ length: segmentCount }, (_, i) =>
+        i < 6 ? { used: true, success: true } : { used: false, success: false },
+      );
+    } else if (changeName === "threat") {
+      data.system.activeSegment = 0;
+      data.system.segments = Array.from({ length: segmentCount }, (_, i) =>
+        i < 1 ? { used: true, success: true } : { used: false, success: false },
+      );
+    } else {
+      data.system.activeSegment = null;
+      data.system.segments = Array.from({ length: segmentCount }, (_, i) =>
+        i < 0 ? { used: true, success: true } : { used: false, success: false },
+      );
+    }
+  }
     await this.document.update(data);
     game.system.socketHandler.emit({
       operation: "refreshZegar",
@@ -218,51 +241,52 @@ prepareActiveQuarts(){
   }
   static async #onActivateQuart(event) {
     const quartIndex = parseInt(event.target.dataset.quart);
-    if(isNaN(quartIndex)) return;
+    if (isNaN(quartIndex)) return;
     const clock = this.clock;
     const newActiveSegment = quartIndex * 3 + 1;
-    if(newActiveSegment >= CLOCK_SEGMENTS) return;
+    if (newActiveSegment >= CLOCK_SEGMENTS) return;
     const segments = clock.toObject().segments;
-    for(let i = 0; i < segments.length; i++) {
-      if(i < newActiveSegment) {
+    for (let i = 0; i < segments.length; i++) {
+      if (i < newActiveSegment) {
         segments[i] = { used: true, success: true };
-      }else if(i >= newActiveSegment) {
+      } else if (i >= newActiveSegment) {
         segments[i] = { used: false, success: false };
       }
     }
-    await this.save({ activeSegment: newActiveSegment-1, segments: segments });
+    await this.save({
+      activeSegment: newActiveSegment - 1,
+      segments: segments,
+    });
   }
   static async #onActivateNext(event) {
     const clock = this.clock;
     const next = clock.segments.findIndex((s) => !s.used);
-    if (next === -1  ) return;
-   
-    if(this.clock.type !== "race") {
-       const segments = clock.toObject().segments;
-    segments[next] = {
-      used: true,
-      success: true
-    };
-    await this.save({ segments: segments, activeSegment: next });
-    }else{
-       await this.save({ activeSegment: next });
+    if (next === -1) return;
+
+    if (this.clock.type !== "race") {
+      const segments = clock.toObject().segments;
+      segments[next] = {
+        used: true,
+        success: true,
+      };
+      await this.save({ segments: segments, activeSegment: next });
+    } else {
+      await this.save({ activeSegment: next });
     }
- 
   }
   static async #onActivePrevious(event) {
     const clock = this.clock;
-const prev = clock.segments.findLastIndex((s) => s.used);
+    const prev = clock.segments.findLastIndex((s) => s.used);
     if (prev === 0) return;
 
-    if(this.clock.type !== "race") {
-       const segments = clock.toObject().segments;
-    segments[prev] = {
-      used: false,
-      success: false
-    };
-    await this.save({ segments, activeSegment: prev-1 }); 
-     }
-    
+    if (this.clock.type !== "race") {
+      const segments = clock.toObject().segments;
+      segments[prev] = {
+        used: false,
+        success: false,
+      };
+      await this.save({ segments, activeSegment: prev - 1 });
+    }
   }
 
   static async #onResolveSegment(event, target) {
@@ -283,27 +307,27 @@ const prev = clock.segments.findLastIndex((s) => s.used);
     });
     if (!confirmed) return;
     let activeSegment = this.clock.type !== "race" ? 0 : null;
-       let segments = this.clock
+    let segments = this.clock
       .toObject()
       .segments.map(() => ({ used: false, success: false }));
-    if(this.clock.type === "chase") {
+    if (this.clock.type === "chase") {
       activeSegment = 5;
       segments = segments.map((s, i) => {
-        if(i < 6) {
+        if (i < 6) {
           return { used: true, success: true };
         }
         return { used: false, success: false };
       });
     }
-    if(this.clock.type === "threat") {
+    if (this.clock.type === "threat") {
       segments = segments.map((s, i) => {
-        if(i < 1) {
+        if (i < 1) {
           return { used: true, success: true };
         }
         return { used: false, success: false };
       });
     }
- 
+
     await this.save({ segments: segments, activeSegment: activeSegment });
   }
   static async #activeClock() {
@@ -425,7 +449,7 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
     context.clock = system;
     context.name = this.data.name;
     context.base = `${ASSETS}/zegar_pusty.png`;
-    const {overlays, success, fails} = buildOverlays(system, theme);
+    const { overlays, success, fails } = buildOverlays(system, theme);
     context.overlays = overlays;
     context.success = success;
     context.fails = fails;
@@ -447,12 +471,12 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
     context.activeQuarts = this.prepareActiveQuarts();
     return context;
   }
-prepareActiveQuarts(){
-  const currentSegment = this.data.system.activeSegment;
-  if(currentSegment === null) return 0;
- const quartIndex = Math.floor(currentSegment / 3);
-  return quartIndex ?? null;
-}
+  prepareActiveQuarts() {
+    const currentSegment = this.data.system.activeSegment;
+    if (currentSegment === null) return 0;
+    const quartIndex = Math.floor(currentSegment / 3);
+    return quartIndex ?? null;
+  }
   /* ---------- lifecycle ---------- */
 
   _onFirstRender(context, options) {

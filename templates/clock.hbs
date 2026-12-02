@@ -1,12 +1,14 @@
 <section class="crp-clock-body">
   <div class="flexrow">
     {{#if (eq clock.type "race")}}
-    <h4>Ilość Sukcesów : {{success}}</h4>
-    <h4>Ilość Porażek : {{fails}}</h4>
+      <h4>Ilość Sukcesów : {{success}}</h4>
+      <h4>Ilość Porażek : {{fails}}</h4>
     {{else}}
 
-    <h4>Obecna Kwarta : {{lookup (lookup clock.quarts activeQuarts) "title"}}</h4>
-    <h4>Modyfikator: {{lookup (lookup clock.quarts activeQuarts) "modifier"}}</h4>
+      <h4>Obecna Kwarta :
+        {{lookup (lookup clock.quarts activeQuarts) "title"}}</h4>
+      <h4>Modyfikator:
+        {{lookup (lookup clock.quarts activeQuarts) "modifier"}}</h4>
     {{/if}}
   </div>
   <div class="clock">
@@ -23,29 +25,30 @@
       {{total}}</span>
 
     {{#if editable}}
-    {{#if (eq clock.type "race")}}
-      {{#if canActivate}}
-        <button type="button" data-action="activateNext">Aktywuj następny
-          segment</button>
-      {{/if}}
-      {{#if hasActive}}
-        <button
-          type="button"
-          data-action="resolveSegment"
-          data-success="true"
-        >Sukces</button>
-        <button
-          type="button"
-          data-action="resolveSegment"
-          data-success="false"
-        >Porażka</button>
-      {{/if}}
+      {{#if (eq clock.type "race")}}
+        {{#if canActivate}}
+          <button
+            class="activate-segment"
+            type="button"
+            data-action="activateNext"
+          >Aktywuj następny segment</button>
+        {{/if}}
+        {{#if hasActive}}
+          <button
+            type="button"
+            data-action="resolveSegment"
+            data-success="true"
+          >Sukces</button>
+          <button
+            type="button"
+            data-action="resolveSegment"
+            data-success="false"
+          >Porażka</button>
+        {{/if}}
       {{else}}
-        <button type="button" data-action="activateNext">Następny
-          segment</button>
-        <button type="button" data-action="activePrevious">Poprzedni
-          segment</button>
-        
+        <button type="button" data-action="activateNext">Następny segment</button>
+        <button type="button" data-action="activePrevious">Poprzedni segment</button>
+
       {{/if}}
       <div class="clock-theme">
         <label>Motyw</label>
@@ -59,13 +62,17 @@
         <label>Typ Zegara</label>
         {{formInput fields.type name="system.type" value=clock.type}}
       </div>
-      {{#if (eq clock.type "threat" )}}
+      {{#if (eq clock.type "threat")}}
         <div class="form-group">
           <label>Wariant</label>
-          {{formInput fields.quartsType name="system.quartsType" value=clock.quartsType}}
+          {{formInput
+            fields.quartsType
+            name="system.quartsType"
+            value=clock.quartsType
+          }}
         </div>
       {{else}}
-        {{#if (eq clock.type "chase" )}}
+        {{#if (eq clock.type "chase")}}
           <div class="form-group">
             <label>Wariant</label>
             <label>Pościg</label>
@@ -73,29 +80,33 @@
         {{/if}}
       {{/if}}
       <div class="form-group">
-      <label>Opis</label>
-      <div class="description">
-        
-        {{formInput
-          fields.description
-          name="system.description"
-          value=clock.description
-          enriched=enrichedDescription
-          toggled=true
-          documentUUID=document.uuid
-        }}
+        <label>Opis</label>
+        <div class="description">
+
+          {{formInput
+            fields.description
+            name="system.description"
+            value=clock.description
+            enriched=enrichedDescription
+            toggled=true
+            documentUUID=document.uuid
+          }}
+        </div>
       </div>
-      </div>
-      {{#if (ne clock.type "race" )}}
-      <div class="kwarty">
-        <label>Kwarty</label>
-        {{#each clock.quarts as |quart index|}}
-          <div class="quart">
-            <p>Nazwa Kwarty: <a data-action="activateQuart" data-quart="{{index}}">{{quart.title}}</a></p>
-            <p>Modyfikator: <span>{{quart.modifier}}</span></p>
-          </div>
-        {{/each}}
-      </div>
+      {{#if (ne clock.type "race")}}
+        <div class="kwarty">
+          <label>Kwarty</label>
+          {{#each clock.quarts as |quart index|}}
+            <div class="quart">
+              <p>Nazwa Kwarty:
+                <a
+                  data-action="activateQuart"
+                  data-quart="{{index}}"
+                >{{quart.title}}</a></p>
+              <p>Modyfikator: <span>{{quart.modifier}}</span></p>
+            </div>
+          {{/each}}
+        </div>
       {{/if}}
       <div class="form-group">
         <button data-action="resetClock">Resetuj Zegar</button>

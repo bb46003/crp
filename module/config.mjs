@@ -224,8 +224,8 @@ CRP.maneuvers = Object.freeze({
 CRP.clockTypes = Object.freeze({
   race: "Wyścig z czasem",
   threat: "Zagrożenie / Śledzenie",
-  chase: "Pościg"
-})
+  chase: "Pościg",
+});
 CRP.quartsTypeLabels = Object.freeze({
   royal: "Królewski",
   hostile: "Wrogi",
@@ -263,4 +263,4 @@ CRP.quartsTypes = Object.freeze({
     { title: "Równe tempo", modifier: 0 },
     { title: "Deptanie po piętach", modifier: 0 },
   ],
-})
+});
