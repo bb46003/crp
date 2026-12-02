@@ -145,6 +145,7 @@ export class CRPClockItem extends HandlebarsApplicationMixin(
       resolveSegment: CRPClockItem.#onResolveSegment,
       resetClock: CRPClockItem.#onReset,
       activeClock: CRPClockItem.#activeClock,
+      activateQuart: CRPClockItem.#onActivateQuart,
     },
   };
 
@@ -215,7 +216,22 @@ prepareActiveQuarts(){
       zegar: this.item.uuid,
     });
   }
-
+  static async #onActivateQuart(event) {
+    const quartIndex = parseInt(event.target.dataset.quart);
+    if(isNaN(quartIndex)) return;
+    const clock = this.clock;
+    const newActiveSegment = quartIndex * 3 + 1;
+    if(newActiveSegment >= CLOCK_SEGMENTS) return;
+    const segments = clock.toObject().segments;
+    for(let i = 0; i < segments.length; i++) {
+      if(i < newActiveSegment) {
+        segments[i] = { used: true, success: true };
+      }else if(i >= newActiveSegment) {
+        segments[i] = { used: false, success: false };
+      }
+    }
+    await this.save({ activeSegment: newActiveSegment-1, segments: segments });
+  }
   static async #onActivateNext(event) {
     const clock = this.clock;
     const next = clock.segments.findIndex((s) => !s.used);

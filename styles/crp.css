@@ -2297,66 +2297,109 @@ nav.crp-tabs {
   }
 }
 .application.crp-clock {
-  font-family: serif;
+  container-type: inline-size;
+  --fs: clamp(0.875rem, 0.05rem + 2.5cqw, 1.2rem); 
+  --fs2: clamp(1.1rem , 1.1rem + 0.5cqw, 1.8rem);/* ~14px at 300px wide, ~24px at 700px */
+  font-family: "CRP-Header", serif;
   border: 10px double rgba(75, 48, 20, 1);
   background: url(../assets/parchment.png);
   background-size: cover;
   color: #4b3014;
-  .window-header {
-    background: rgba(75, 48, 20, 1);
+  select, input{
+    text-wrap-mode: wrap;
+    min-height: 2em;
+    font-size: var(--fs);
   }
   .window-content {
     padding: 0;
     overflow: auto;
+    font-size: var(--fs);   /* everything inside inherits this */
   }
 
   .crp-clock-body {
     display: flex;
     flex-direction: column;
-    gap: 0.75em; /* stały odstęp między grafiką a kontrolkami */
-      h4{
-    padding: 0px;
-    margin: 0px;
-    text-align: center;
-    color: inherit;
+    gap: 0.75em;
+
+    h4 {
+            font-size: var(--fs2);
+            margin: 0;
+            padding: 0;
+            text-align: center;
+            color: inherit;
             font-family: inherit;
-  }
+            max-height: 2em;
+            margin-bottom: var(--fs2);
+            min-height: var(--fs2);
+    }
   }
 
   .clock {
-    position: relative; /* punkt odniesienia dla nakładek */
+    position: relative;
     width: 100%;
-    aspect-ratio: 1 / 1; /* zmień na proporcje swojego obrazka, np. 4 / 5 */
+    aspect-ratio: 1 / 1;
+
+    img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
   }
 
-  .clock img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    pointer-events: none;
+  .clock-base,
+  .clock-overlay.active {
+    scale: 0.96;
   }
 
   .clock-controls {
-    position: static; /* zamiast absolute */
     padding: 0 1em 1em;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+grid-auto-rows: minmax(3em, auto);
+.segment-number{
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+    button {
+      width: 100%;
+        font-family: "CRP-Header", serif; 
+        min-height: var(--fs);  /* buttons don't inherit by default */
+    }
+
+    label {
+      text-align: center;
+      font-size: 1.2em;
+      font-weight: bold;
+    }
+
+    .quart {
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid #444;
+      border-radius: 6px;
+      color: rgba(75, 48, 20, 1);
+
+      a { cursor: pointer; }
+      a, span {
+        font-size: 1.2em;
+        font-weight: bold;
+      }
+    }
   }
+
   .description {
-    padding: 12px 16px;
-    font-size: 18px;
+    padding: 0.75em 1em;
+    font-size: 1em;         /* was 18px */
     line-height: 1.6;
     border: 1px solid #444;
     border-radius: 6px;
     min-height: 120px;
-    height: auto;
-    overflow: visible;
     background: rgba(0, 0, 0, 0.2);
   }
-    .clock-overlay:not(.active) {
-    rotate: -14.5Deg;
-  }
-
 }
 .crp-clock-app {
   .window-header {
@@ -2364,7 +2407,8 @@ nav.crp-tabs {
       display: none;
     }
   }
-    .clock-overlay:not(.active) {
-    rotate: -14.5Deg;
+  .clock-base, .clock-overlay.active{
+    scale: 0.96
   }
+
 }

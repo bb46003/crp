@@ -18,7 +18,7 @@
 
   <div class="clock-controls">
     <label>Obecny segment: </label>
-    <span>{{#if hasActive}}<strong
+    <span class="segment-number">{{#if hasActive}}<strong
         >{{activeNumber}}</strong>{{else}}{{filled}}{{/if}}/
       {{total}}</span>
 
@@ -72,8 +72,10 @@
           </div>
         {{/if}}
       {{/if}}
+      <div class="form-group">
+      <label>Opis</label>
       <div class="description">
-        <label>Opis</label>
+        
         {{formInput
           fields.description
           name="system.description"
@@ -83,13 +85,14 @@
           documentUUID=document.uuid
         }}
       </div>
+      </div>
       {{#if (ne clock.type "race" )}}
       <div class="kwarty">
         <label>Kwarty</label>
-        {{#each clock.quarts as |quart|}}
+        {{#each clock.quarts as |quart index|}}
           <div class="quart">
-            <label>Nazwa Kwarty: {{quart.title}}</label>
-            <label>Modyfikator: {{quart.modifier}}</label>
+            <p>Nazwa Kwarty: <a data-action="activateQuart" data-quart="{{index}}">{{quart.title}}</a></p>
+            <p>Modyfikator: <span>{{quart.modifier}}</span></p>
           </div>
         {{/each}}
       </div>
