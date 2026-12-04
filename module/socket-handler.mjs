@@ -102,7 +102,7 @@ export class CRPSocketHandler {
         case "closeZegar": {
           const item = await fromUuid(data.zegar);
           if (!item) return;
-          CRPClockApp.close(item); // show() robi new + render({ force: true })
+          await CRPClockApp.closeFor(item); // show() robi new + render({ force: true })
           break;
         }
       }

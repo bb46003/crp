@@ -202,16 +202,13 @@ Hooks.on("getSceneControlButtons", (controls) => {
       button: true,
       onChange: async () => {
         const allClock = game.items.filter((i) => i.type === "clock");
-        let activeClock = false;
         allClock.forEach(async (clock) => {
           if (clock.system.avtiveClock) {
             if (game.user.isGM) {
               clock.sheet.render({ force: true });
-              activeClock = true;
             }
           }
         });
-        if (!activeClock) {
           const content = await foundry.applications.handlebars.renderTemplate(
             "systems/crp/templates/dialogs/wybor-zegara.hbs",
             {
@@ -230,7 +227,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
                 callback: async (event, button, dialog) => {
                   const clock = await Item.create({
                     name: "Nowy Zegar",
-                    type: "clock", // <-- change to your system's item type
+                    type: "clock", 
                   });
                   clock.sheet.render({ force: true });
                 },
@@ -248,8 +245,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
             ],
           }).render({ force: true });
         }
-      },
-    };
+      };
   }
 });
 

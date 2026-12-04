@@ -67,6 +67,12 @@ export class CRPClockModel extends TypeDataModel {
         choices: CONFIG.CRP.quartsTypeLabels,
         initial: "royal",
       }),
+      position: new fields.SchemaField({
+        left: new fields.NumberField({ required: true, integer: true, initial: 0 }),
+        top: new fields.NumberField({ required: true, integer: true, initial: 0 }),
+        width: new fields.NumberField({ required: true, integer: true, initial: 520 }),
+        height: new fields.NumberField({ required: true, integer: true, initial: 520 }),
+      }),
     };
   }
   prepareDerivedData() {
@@ -125,9 +131,25 @@ const THEME_FOLDERS = {
 const file = (folder, i, extention) =>
   `${ASSETS}/${folder}/segment_${String(i + 1).padStart(2, "0")}.${extention}`;
 
-export class CRPClockItem extends HandlebarsApplicationMixin(
-  sheets.ItemSheetV2,
-) {
+const USED = { used: true, success: true };
+const UNUSED = { used: false, success: false };
+
+/** First `usedCount` segments filled, the rest empty. */
+const makeSegments = (total, usedCount = 0) =>
+  Array.from({ length: total }, (_, i) => ({ ...(i < usedCount ? USED : UNUSED) }));
+
+const INITIAL = {
+  chase: { activeSegment: 5, used: 6 },
+  threat: { activeSegment: 0, used: 1 },
+};
+
+/** Starting state for a clock type (single source of truth for submit + reset). */
+function initialState(type, total) {
+  const { activeSegment = null, used = 0 } = INITIAL[type] ?? {};
+  return { activeSegment, segments: makeSegments(total, used) };
+}
+
+export class CRPClockItem extends HandlebarsApplicationMixin(sheets.ItemSheetV2) {
   static DEFAULT_OPTIONS = {
     id: "crp-clock-{id}",
     classes: ["crp-clock"],
@@ -144,7 +166,7 @@ export class CRPClockItem extends HandlebarsApplicationMixin(
       activePrevious: CRPClockItem.#onActivePrevious,
       resolveSegment: CRPClockItem.#onResolveSegment,
       resetClock: CRPClockItem.#onReset,
-      activeClock: CRPClockItem.#activeClock,
+      activeClock: CRPClockItem.#onToggleActive,
       activateQuart: CRPClockItem.#onActivateQuart,
     },
   };
@@ -153,145 +175,160 @@ export class CRPClockItem extends HandlebarsApplicationMixin(
     body: { template: "systems/crp/templates/clock.hbs" },
   };
 
-  /** Aktualny stan zegara (system data Itemu) */
   get clock() {
     return this.document.system;
   }
 
-  /** Edycja tylko dla GM (lub zmień na this.document.isOwner) */
   get isEditable() {
     return game.user.isGM;
   }
 
+  /* -------------------------------------------- */
+  /*  Rendering                                   */
+  /* -------------------------------------------- */
+
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const clock = this.clock;
-    context.base = `${ASSETS}/zegar_pusty.png`;
     const { overlays, success, fails } = buildOverlays(clock, clock.theme);
-    context.overlays = overlays;
-    context.success = success;
-    context.fails = fails;
-    context.hasActive = clock.activeSegment !== null;
-    context.activeNumber =
-      clock.activeSegment !== null ? clock.activeSegment + 1 : null;
-    context.canActivate = !context.hasActive && clock.filled < CLOCK_SEGMENTS;
-    context.filled = clock.filled;
-    context.total = CLOCK_SEGMENTS;
-    context.name = this.item.name;
-    context.item = this.document;
-    context.clock = clock;
-    context.fields = clock.schema.fields;
-    context.editable = this.isEditable;
-    context.enrichedDescription =
-      await foundry.applications.ux.TextEditor.implementation.enrichHTML(
-        clock.description,
-        { relativeTo: this.document },
-      );
-    context.activeQuarts = this.prepareActiveQuarts();
-    return context;
-  }
-  prepareActiveQuarts() {
-    const currentSegment = this.clock.activeSegment;
-    if (currentSegment === null) return 0;
-    const quartIndex = Math.floor(currentSegment / 3);
-    return quartIndex ?? null;
-  }
-  /** Zapis zmian do Itemu. `changes` to ścieżki względem `system`. */
-  async save(changes) {
-    if (!this.isEditable) return;
-    await this.document.update({ system: changes });
-    game.system.socketHandler.emit({
-      operation: "refreshZegar",
-      zegar: this.item.uuid,
+    const hasActive = clock.activeSegment !== null;
+
+    return Object.assign(context, {
+      base: `${ASSETS}/zegar_pusty.png`,
+      overlays,
+      success,
+      fails,
+      hasActive,
+      activeNumber: hasActive ? clock.activeSegment + 1 : null,
+      canActivate: !hasActive && clock.filled < CLOCK_SEGMENTS,
+      filled: clock.filled,
+      total: CLOCK_SEGMENTS,
+      name: this.document.name,
+      item: this.document,
+      clock,
+      fields: clock.schema.fields,
+      editable: this.isEditable,
+      activeQuarts: hasActive ? Math.floor(clock.activeSegment / 3) : 0,
+      enrichedDescription:
+        await foundry.applications.ux.TextEditor.implementation.enrichHTML(
+          clock.description,
+          { relativeTo: this.document },
+        ),
     });
-    // Item.update sam odświeży sheet, więc osobny render() nie jest potrzebny
   }
 
-  static async #onSubmit(event, form, formData) {
-    const data = foundry.utils.expandObject(formData.object);
-    // Pola formularza powinny mieć name="system.xxx", więc wyciągamy część system
-    const target = event.target;
-    const changeName = target.value;
-    const item = this.document; // zmień na this.item, jeśli tak nazywasz dokument
-    const segmentCount = item.system.segments.length;
-    if(target.name.includes("type")) {
-    if (changeName === "chase") {
-      data.system ??= {};
-      data.system.activeSegment = 5;
-      data.system.segments = Array.from({ length: segmentCount }, (_, i) =>
-        i < 6 ? { used: true, success: true } : { used: false, success: false },
-      );
-    } else if (changeName === "threat") {
-      data.system.activeSegment = 0;
-      data.system.segments = Array.from({ length: segmentCount }, (_, i) =>
-        i < 1 ? { used: true, success: true } : { used: false, success: false },
-      );
-    } else {
-      data.system.activeSegment = null;
-      data.system.segments = Array.from({ length: segmentCount }, (_, i) =>
-        i < 0 ? { used: true, success: true } : { used: false, success: false },
-      );
-    }
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    // Restore the saved position only once. Doing it on every render fights
+    // the user's dragging and re-triggers the save below.
+    if (!options.isFirstRender) return;
+
+    const pos = this.#numericPosition(this.clock.position);
+    if (pos) this.setPosition(pos);
   }
+
+  /* -------------------------------------------- */
+  /*  Position persistence                        */
+  /* -------------------------------------------- */
+
+  /** Keep only finite numeric keys ("auto" height etc. are dropped). */
+  #numericPosition(source) {
+    const result = {};
+    for (const key of ["left", "top", "width", "height"]) {
+      if (Number.isFinite(source?.[key])) result[key] = source[key];
+    }
+    return foundry.utils.isEmpty(result) ? null : result;
+  }
+
+  #savePosition = foundry.utils.debounce(async () => {
+    if (!this.isEditable) return;
+    const pos = this.#numericPosition(this.position);
+    if (!pos) return;
+    const saved = this.#numericPosition(this.clock.position);
+    if (foundry.utils.objectsEqual(pos, saved ?? {})) return;
+    // render:false -> no re-render caused by merely moving the window
+    await this.document.update({ "system.position": pos }, { render: false });
+  }, 300);
+
+  _onPosition(position) {
+    super._onPosition(position);
+    this.#savePosition();
+  }
+
+  /* -------------------------------------------- */
+  /*  Persistence                                 */
+  /* -------------------------------------------- */
+
+ async commit(data) {
+    if (!this.isEditable) return;
     await this.document.update(data);
     game.system.socketHandler.emit({
       operation: "refreshZegar",
-      zegar: this.item.uuid,
+      zegar: this.document.uuid,
     });
   }
-  static async #onActivateQuart(event) {
-    const quartIndex = parseInt(event.target.dataset.quart);
-    if (isNaN(quartIndex)) return;
-    const clock = this.clock;
-    const newActiveSegment = quartIndex * 3 + 1;
-    if (newActiveSegment >= CLOCK_SEGMENTS) return;
-    const segments = clock.toObject().segments;
-    for (let i = 0; i < segments.length; i++) {
-      if (i < newActiveSegment) {
-        segments[i] = { used: true, success: true };
-      } else if (i >= newActiveSegment) {
-        segments[i] = { used: false, success: false };
-      }
+
+  /** `changes` are paths relative to `system`. */
+  save(changes) {
+    return this.commit({ system: changes });
+  }
+
+  /* -------------------------------------------- */
+  /*  Handlers                                    */
+  /* -------------------------------------------- */
+
+  static async #onSubmit(event, form, formData) {
+    const data = foundry.utils.expandObject(formData.object);
+    const { name, value } = event.target;
+
+    // Changing the clock type resets the segments to that type's initial state
+    if (typeof name === "string" && name.includes("type")) {
+      data.system = { ...data.system, ...initialState(value, this.clock.segments.length) };
     }
+    await this.commit(data);
+  }
+
+  static async #onActivateQuart(event, target) {
+    const quart = Number.parseInt(target.dataset.quart);
+    if (Number.isNaN(quart)) return;
+
+    const filled = quart * 3 + 1;
+    if (filled >= CLOCK_SEGMENTS) return;
+
     await this.save({
-      activeSegment: newActiveSegment - 1,
-      segments: segments,
+      activeSegment: filled - 1,
+      segments: makeSegments(this.clock.segments.length, filled),
     });
   }
-  static async #onActivateNext(event) {
+
+  static async #onActivateNext() {
     const clock = this.clock;
     const next = clock.segments.findIndex((s) => !s.used);
     if (next === -1) return;
 
-    if (this.clock.type !== "race") {
-      const segments = clock.toObject().segments;
-      segments[next] = {
-        used: true,
-        success: true,
-      };
-      await this.save({ segments: segments, activeSegment: next });
-    } else {
-      await this.save({ activeSegment: next });
-    }
-  }
-  static async #onActivePrevious(event) {
-    const clock = this.clock;
-    const prev = clock.segments.findLastIndex((s) => s.used);
-    if (prev === 0) return;
+    if (clock.type === "race") return this.save({ activeSegment: next });
 
-    if (this.clock.type !== "race") {
-      const segments = clock.toObject().segments;
-      segments[prev] = {
-        used: false,
-        success: false,
-      };
-      await this.save({ segments, activeSegment: prev - 1 });
-    }
+    const segments = clock.toObject().segments;
+    segments[next] = { ...USED };
+    await this.save({ segments, activeSegment: next });
+  }
+
+  static async #onActivePrevious() {
+    const clock = this.clock;
+    if (clock.type === "race") return;
+
+    const prev = clock.segments.findLastIndex((s) => s.used);
+    if (prev <= 0) return; // also guards the "nothing used" (-1) case
+
+    const segments = clock.toObject().segments;
+    segments[prev] = { ...UNUSED };
+    await this.save({ segments, activeSegment: prev - 1 });
   }
 
   static async #onResolveSegment(event, target) {
     const clock = this.clock;
     if (clock.activeSegment === null) return;
+
     const segments = clock.toObject().segments;
     segments[clock.activeSegment] = {
       used: true,
@@ -306,53 +343,17 @@ export class CRPClockItem extends HandlebarsApplicationMixin(
       content: "<p>Wyczyścić wszystkie segmenty?</p>",
     });
     if (!confirmed) return;
-    let activeSegment = this.clock.type !== "race" ? 0 : null;
-    let segments = this.clock
-      .toObject()
-      .segments.map(() => ({ used: false, success: false }));
-    if (this.clock.type === "chase") {
-      activeSegment = 5;
-      segments = segments.map((s, i) => {
-        if (i < 6) {
-          return { used: true, success: true };
-        }
-        return { used: false, success: false };
-      });
-    }
-    if (this.clock.type === "threat") {
-      segments = segments.map((s, i) => {
-        if (i < 1) {
-          return { used: true, success: true };
-        }
-        return { used: false, success: false };
-      });
-    }
 
-    await this.save({ segments: segments, activeSegment: activeSegment });
+    await this.save(initialState(this.clock.type, this.clock.segments.length));
   }
-  static async #activeClock() {
-    const isActive = this.item.system.avtiveClock;
-    if (!isActive) {
-      await this.item.update({ ["system.avtiveClock"]: true });
-      game.system.socketHandler.emit({
-        operation: "renderZegar",
-        zegar: this.item.uuid,
-      });
-      const allClock = game.items.filter(
-        (i) => i.type === "clock" && i.uuid !== this.item.uuid,
-      );
-      allClock.forEach(async (clock) => {
-        if (clock.system.avtiveClock) {
-          await clock.update({ ["system.avtiveClock"]: false });
-        }
-      });
-    } else {
-      await this.item.update({ ["system.avtiveClock"]: false });
-      game.system.socketHandler.emit({
-        operation: "closeZegar",
-        zegar: this.item.uuid,
-      });
-    }
+
+  static async #onToggleActive() {
+    const active = !this.document.system.avtiveClock; // sic: matches schema key
+    await this.document.update({ "system.avtiveClock": active });
+    game.system.socketHandler.emit({
+      operation: active ? "renderZegar" : "closeZegar",
+      zegar: this.document.uuid,
+    });
   }
 }
 
@@ -383,7 +384,7 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static show(item) {
     if (!item) return;
-    const existing = this.#open.get(item.uuid);
+    const existing = this.#open.get(item._id);
     if (existing) {
       existing.data = item;
       return existing.render({ force: true });
@@ -392,14 +393,19 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static refresh(item) {
-    const app = this.#open.get(item.uuid);
+    const app = this.#open.get(item._id);
     if (!app) return;
     app.data = item;
     app.render();
   }
 
-  static closeFor(item) {
-    this.#open.get(item.uuid)?.close();
+  static async closeFor(item) {
+        const currentSetting = game.settings.get("crp", CRPClockApp.SETTING) ?? {};
+    if (currentSetting[item._id]) {
+      delete currentSetting[item._id];
+      await game.settings.set("crp", CRPClockApp.SETTING, currentSetting);
+    }
+    this.#open.get(item._id)?.close();
   }
 
   /* ---------- setting helpers ---------- */
@@ -415,14 +421,17 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
   constructor(item, options = {}) {
     // restore the shared position/size saved last time
     const saved =
-      game.settings.get("crp", CRPClockApp.SETTING)?.[CRPClockApp.WINDOW_KEY] ??
+      game.settings.get("crp", CRPClockApp.SETTING)?.[item._id] ??
       {};
     options.position = foundry.utils.mergeObject(
-      saved,
+     { top: saved.top,
+      left: saved.left,
+      width: saved.width,
+      height: saved.height},
       options.position ?? {},
       { inplace: false },
     );
-    super(options);
+    super(options);    
     this.data = item;
   }
 
@@ -433,10 +442,10 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Theme chosen by the player, otherwise the item's default */
   get theme() {
     const saved = game.settings.get("crp", CRPClockApp.SETTING)?.[
-      this.data.uuid
+      this.data._id
     ];
-    return typeof saved === "string" && saved in THEME_FOLDERS
-      ? saved
+    return typeof saved?.theme === "string" && saved.theme in THEME_FOLDERS
+      ? saved.theme
       : this.data.system.theme;
   }
 
@@ -481,12 +490,12 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   _onFirstRender(context, options) {
     super._onFirstRender(context, options);
-    CRPClockApp.#open.set(this.data.uuid, this);
+    CRPClockApp.#open.set(this.data._id, this);
   }
 
   _onClose(options) {
     super._onClose(options);
-    CRPClockApp.#open.delete(this.data.uuid);
+    CRPClockApp.#open.delete(this.data._id);
     for (const [name, id] of this._hooks ?? []) Hooks.off(name, id);
     this._hooks = [];
     this.#writePosition(); // flush the latest position immediately
@@ -502,7 +511,7 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async #writePosition() {
     const { left, top, width, height } = this.position;
     const all = CRPClockApp.#readAll();
-    all[CRPClockApp.WINDOW_KEY] = { left, top, width, height };
+    all[this.data._id] = {left, top, width, height, theme: this.theme};
     await game.settings.set("crp", CRPClockApp.SETTING, all);
   }
 
@@ -520,8 +529,9 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _saveTheme(theme) {
     const all = CRPClockApp.#readAll();
-    if (!theme || theme === this.data.system.theme) delete all[this.data.uuid];
-    else all[this.data.uuid] = theme;
+    const thisClock = all[this.data._id] ?? {};
+    Object.assign(thisClock, {theme: theme});
+    all[this.data._id] = thisClock;
     await game.settings.set("crp", CRPClockApp.SETTING, all);
     this.render();
   }
