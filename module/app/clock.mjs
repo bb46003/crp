@@ -241,7 +241,8 @@ export class CRPClockItem extends HandlebarsApplicationMixin(sheets.ItemSheetV2)
   }
 
   #savePosition = foundry.utils.debounce(async () => {
-    if (!this.isEditable) return;
+    const minimalize = this.options?.classes?.includes("minimized");
+    if (!this.isEditable || minimalize) return;
     const pos = this.#numericPosition(this.position);
     if (!pos) return;
     const saved = this.#numericPosition(this.clock.position);

@@ -79,11 +79,9 @@ export class CRPSocketHandler {
               actor: actor,
               madeTest: false,
             });
-            const chat = await ChatMessage.create({
+            await ChatMessage.implementation.createCard("maneuver", selectedManeuver.maneuver, {
               speaker: ChatMessage.getSpeaker({ actor }),
-              system: { crp: selectedManeuver.maneuver },
             });
-            await chat.maneuverToChat();
           }
           break;
         }

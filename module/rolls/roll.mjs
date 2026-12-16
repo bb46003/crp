@@ -127,14 +127,9 @@ export class CRPRoll {
     };
 
     if (chat) {
-      const chat = await ChatMessage.create({
-        speaker: ChatMessage.getSpeaker({ actor }),
-        content: "",
-        system: {
-          crp: result,
-        },
-      });
-      chat.regenerateSkillRoll();
+    await ChatMessage.implementation.createCard("skill-roll", result, {
+  speaker: ChatMessage.getSpeaker({ actor }),
+});
     }
 
     return result;
@@ -261,19 +256,11 @@ export class CRPRoll {
       const atackerRoll = await this.skill(rollData);
       atackerRoll.resultsText = "";
       const attackerActor = await fromUuid(attacker.actor);
-      const chat = await ChatMessage.create({
-        speaker: ChatMessage.getSpeaker({ actor: attackerActor }),
-        content: "",
-        system: {
-          crp: {
-            attacker: attacker,
-            atackerRoll: atackerRoll,
-            defender: defender,
-            attack: attack,
-          },
-        },
-      });
-      await chat.regenerateOpositeRoll();
+      await ChatMessage.implementation.createCard(
+        "oposite-test",
+        { attacker, atackerRoll, defender, attack },
+        { speaker: ChatMessage.getSpeaker({ actor: attackerActor }) },
+      );
     } else if (Object.keys(defenderRoll).length === 0) {
       const rollData = defender;
       rollData.actor = await fromUuid(defender.actor);

@@ -259,4 +259,28 @@ export class CRPChatLog extends foundry.applications.sidebar.tabs.ChatLog {
       useManeuver: false,
     });
   }
+    async postOne(message, options = {}) {
+    await super.postOne(message, { ...options, scroll: false });
+    if (!options.before && message.visible) this.#slideToBottom();
+  }
+
+  async updateMessage(message, options = {}) {
+    const log = this.element?.querySelector(".chat-scroll");
+    const top = log?.scrollTop;
+    await super.updateMessage(message, options);
+
+    const isLast = game.messages.contents.at(-1)?.id === message.id;
+    if (!log || !isLast || !message.visible) return;
+
+    log.scrollTop = top;
+    this.#slideToBottom();
+  }
+
+  #slideToBottom() {
+    const log = this.element?.querySelector(".chat-scroll");
+    if (!log) return;
+    requestAnimationFrame(() =>
+      log.scrollTo({ top: log.scrollHeight, behavior: "smooth" }),
+    );
+  }
 }

@@ -1,73 +1,57 @@
 export class CRPChatMessage extends ChatMessage {
   async renderHTML(options = {}) {
     const html = await super.renderHTML(options);
-
     html.classList.add("crp-chat");
-
     return html;
   }
-  async regenerateAtakRollContent() {
-    const data = this.system.crp;
 
-    if (!data) return;
+  /** Renderuje szablon karty (nie zmienia oryginalnych danych). */
+  static async renderCard(template, data, messageId) {
+    const context = { ...data, messageId };
 
-    const content = await foundry.applications.handlebars.renderTemplate(
-      "systems/crp/templates/chat/atak-roll.hbs",
-      {
-        ...data,
-        messageId: this.id,
-      },
-    );
-
-    await this.update({ content });
-  }
-  async regenerateSkillRoll() {
-    const data = this.system.crp;
-    if (!data) return;
-    const agonia = data.agonia;
-    let content;
-    if (agonia) {
-      data.rollLabel += "<br><strong>Test Agoni</strong>";
-      content = await foundry.applications.handlebars.renderTemplate(
-        "systems/crp/templates/chat/agonia-roll.hbs",
-        {
-          ...data,
-          messageId: this.id,
-        },
-      );
-    } else {
-      content = await foundry.applications.handlebars.renderTemplate(
-        "systems/crp/templates/chat/skill-roll.hbs",
-        {
-          ...data,
-          messageId: this.id,
-        },
-      );
+    if (template === "skill-roll" && data.agonia) {
+      template = "agonia-roll";
+      context.rollLabel = `${data.rollLabel}<br><strong>Test Agonii</strong>`;
     }
+
+    return foundry.applications.handlebars.renderTemplate(
+      `systems/crp/templates/chat/${template}.hbs`,
+      context,
+    );
+  }
+
+  /** Tworzy wiadomość od razu z gotową treścią. */
+  static async createCard(template, crp, messageData = {}) {
+    const _id = foundry.utils.randomID();
+    const content = await this.renderCard(template, crp, _id);
+
+    return this.create(
+      { ...messageData, _id, content, system: { ...messageData.system, crp } },
+      { keepId: true },
+    );
+  }
+
+  async #updateCard(template) {
+    const data = this.system.crp;
+    if (!data) return;
+
+    const content = await this.constructor.renderCard(template, data, this.id);
     await this.update({ content });
   }
+
+  async regenerateAtakRollContent() {
+    await this.#updateCard("atak-roll");
+  }
+
+  async regenerateSkillRoll() {
+    await this.#updateCard("skill-roll");
+  }
+
   async maneuverToChat() {
-    const data = this.system.crp;
-    const content = await foundry.applications.handlebars.renderTemplate(
-      "systems/crp/templates/chat/maneuver.hbs",
-      {
-        ...data,
-        messageId: this.id,
-      },
-    );
-
-    await this.update({ content });
+    await this.#updateCard("maneuver");
   }
-  async regenerateOpositeRoll() {
-    const data = this.system.crp;
-    const content = await foundry.applications.handlebars.renderTemplate(
-      "systems/crp/templates/chat/oposite-test.hbs",
-      {
-        ...data,
-        messageId: this.id,
-      },
-    );
 
-    await this.update({ content });
+  async regenerateOpositeRoll() {
+    await this.#updateCard("oposite-test");
   }
 }

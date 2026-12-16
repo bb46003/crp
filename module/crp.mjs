@@ -163,6 +163,7 @@ Hooks.once("init", () => {
   ];
 
   foundry.applications.handlebars.loadTemplates(templates);
+  
 });
 Hooks.once("ready", async () => {
   const currentLang = game.settings.get("core", "language");
@@ -219,6 +220,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
             window: {
               title: "Wybór Zegaru",
             },
+            classes: ["crp-dialog"],
             content: content,
             buttons: [
               {

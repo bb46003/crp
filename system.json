@@ -2,7 +2,7 @@
   "id": "crp",
   "title": "Corona Regni Poloniae",
   "description": "Corona Regni Poloniae RPG system for FoundryVTT!",
-  "version": "0.16.0",
+  "version": "0.20.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
