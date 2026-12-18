@@ -1,4 +1,5 @@
 import { CRPRoll } from "../rolls/roll.mjs";
+import { CRPActorSelector } from "../app/character-selector.mjs";
 
 export class CRPChatLog extends foundry.applications.sidebar.tabs.ChatLog {
   static DEFAULT_OPTIONS = {
@@ -12,6 +13,7 @@ export class CRPChatLog extends foundry.applications.sidebar.tabs.ChatLog {
       maneuverTest: CRPChatLog.#maneuverTest,
       opositeTest: CRPChatLog.#opositeTest,
       skillTest: CRPChatLog.#skillTest,
+      useOposite: CRPChatLog.#SkillOpositeTest,
     },
   };
 
@@ -282,5 +284,48 @@ export class CRPChatLog extends foundry.applications.sidebar.tabs.ChatLog {
     requestAnimationFrame(() =>
       log.scrollTo({ top: log.scrollHeight, behavior: "smooth" }),
     );
+  }
+  static async #SkillOpositeTest(event, target) {
+    event.preventDefault();
+    const messageId = target.closest(".crp-chat").dataset.messageId;
+    const message = game.messages.get(messageId);
+    const isGM = game.user.isGM;
+    const user = game.user;
+    let userActor = user.character;
+    if(isGM){
+      const uuid = await CRPActorSelector.prompt();
+      if (uuid) {
+        userActor = await fromUuid(uuid);
+      }
+    }else{      
+      if(userActor === null){
+        const ownActors = game.actors.filter((actor) => actor.isOwner);
+        if(ownActors.length === 1){
+          userActor = ownActors[0];
+        }else if(ownActors.length === 0){
+          ui.notifications.warn("Nie kontrolujesz żadnej postaci");
+          return;
+        }else if(ownActors.length > 1){
+          const content = await foundry.applications.handlebars.renderTemplate(
+            `systems/crp/templates/dialogs/select-actor.hbs`,
+            { actors: ownActors },
+          )
+          await foundry.applications.api.DialogV2.confirm({
+            title: game.i18n.localize("CRP.ui.dialog.selectActor.title"),
+            content: content,
+            callback: async (result) => {
+              if(result.confirmed){
+                const selectedActorId = result.formData.actor;
+                const selectedActor = game.actors.get(selectedActorId);
+                userActor = selectedActor;
+              }else{
+                ui.notifications.warn("Nie wybrano postaci");
+                return;
+              }
+            }
+          })
+      }
+    }
+    }
   }
 }

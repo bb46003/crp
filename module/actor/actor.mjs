@@ -126,7 +126,7 @@ export class CRPActor extends Actor {
     useManeuver = false,
   }) {
     const actor = this;
-    const modyfiers = await this.getModifiers(skillKey, attrKey);
+    const modyfiers = await this.getModifiers(skillKey, attrKey, true);
     const useFate = this.system.resources.fate.value > 0 && allowFate;
     if (!modyfiers) {
       return;
@@ -141,6 +141,7 @@ export class CRPActor extends Actor {
         chat: chat,
         agonia: agonia,
         useManeuver: useManeuver,
+        oposite: modyfiers.oposite,
       });
     }
   }
@@ -155,7 +156,7 @@ export class CRPActor extends Actor {
     if (Object.keys(atackerRoll).length === 0) {
       const attrKey = attacker.attackerAttrKey;
       const skillKey = attacker.attackerSkillKey;
-      const modyfiers = await this.getModifiers(skillKey, attrKey);
+      const modyfiers = await this.getModifiers(skillKey, attrKey, false);
       const useFate =
         this.system.resources.fate.value > 0 && attacker.allowFate;
       if (!modyfiers) {
@@ -187,7 +188,7 @@ export class CRPActor extends Actor {
     } else {
       const skillKey = defender.defenderSkill;
       const attrKey = this.getAttributeKey(skillKey);
-      const modyfiers = await this.getModifiers(skillKey, attrKey);
+      const modyfiers = await this.getModifiers(skillKey, attrKey,  false);
       if (attack) {
         const defenseModifier =
           this?.flags?.crp?.maneuver?.defenseModifier ?? 0;
@@ -240,7 +241,7 @@ export class CRPActor extends Actor {
   async atackTest({ skillKey, usedWeapon, target }) {
     const actor = this;
     const attrKey = this.getAttributeKey(skillKey);
-    const modyfiers = await this.getModifiers(skillKey, attrKey);
+    const modyfiers = await this.getModifiers(skillKey, attrKey,  false);
     const useFate =
       this.system.resources.fate.value > 0 &&
       (this.type === "character" || this.type === "npc-rycerz");
@@ -332,10 +333,10 @@ export class CRPActor extends Actor {
     const skillName = CONFIG.CRP.skills[skillKey];
     return "Test " + skillName + "(" + attrName + ")";
   }
-  async getModifiers(skillKey, attrKey) {
+  async getModifiers(skillKey, attrKey,oposite) {
     const armmorPenelty = -this.getArmorSkillPenalty(skillKey);
     const woundedPenetly = this.system.derived.woundPenalty;
-    const modificatorDialog = await this.getSkillModifier();
+    const modificatorDialog = await this.getSkillModifier(oposite);
     let skillValue;
     let attrValue;
     if (this.type === "character") {
@@ -359,6 +360,7 @@ export class CRPActor extends Actor {
         customMod,
         target,
         totalMod,
+        oposite: modificatorDialog.oposite,
       };
     } else {
       return false;
@@ -602,17 +604,12 @@ export class CRPActor extends Actor {
     return defendeOption;
   }
 
-  async getSkillModifier() {
+  async getSkillModifier(oposite) {
     const content = await foundry.applications.handlebars.renderTemplate(
       "systems/crp/templates/dialogs/skills.hbs",
     );
-
-    return foundry.applications.api.DialogV2.wait({
-      window: { title: "Test umiejętności" },
-      classes: ["crp-dialog"],
-      content,
-      buttons: [
-        {
+    const buttons = [
+      {
           action: "confirm",
           label: "Rzuć",
           default: true,
@@ -627,15 +624,42 @@ export class CRPActor extends Actor {
                 -4,
                 Math.min(4, Number.isFinite(value) ? value : 0),
               ),
+              oposite: false,
             };
           },
-        },
+      },
         {
           action: "cancel",
           label: "Anuluj",
           callback: () => ({ confirmed: false }),
         },
-      ],
+        {
+          action: "oposite",
+          label: "Test Przeciwstawny",
+          callback: (_event, _button, dialog) => {
+                        
+            const value = Number(
+              dialog.element.querySelector("input[name='skillModifier']")
+                ?.value ?? 0,
+            );
+            return {
+            confirmed: true, 
+            oposite: true,               
+            modifier: Math.max(
+                -4,
+                Math.min(4, Number.isFinite(value) ? value : 0),
+              ),
+            }
+          } 
+        }]
+    if(!oposite){
+      buttons.splice(2, 1);
+    }
+    return foundry.applications.api.DialogV2.wait({
+      window: { title: "Test umiejętności" },
+      classes: ["crp-dialog"],
+      content,
+      buttons: buttons,
       render: (_event, dialog) => {
         const input = dialog.element.querySelector(
           "input[name='skillModifier']",

@@ -1,0 +1,13 @@
+<div class="crp-dialog">
+  <h2>Wybierz Postać</h2>
+  <div class="crp-actor-list">
+    {{#each actors}}
+      <div class="crp-actor-option" data-actor-id="{{this.uuid}}">
+        <img src="{{this.img}}" alt="{{this.name}}" />
+        <span>{{this.name}}</span>
+        <input type="checkbox">
+      </div>
+      
+    {{/each}}
+  </div>
+</div>

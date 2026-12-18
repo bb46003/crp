@@ -58,6 +58,7 @@ export class CRPRoll {
     agonia = false,
     useManeuver = false,
     attack = false,
+    oposite = false,
   }) {
     const target = Math.max(2, modyfiers.target);
 
@@ -124,6 +125,7 @@ export class CRPRoll {
       agoniaResult,
       maneuver,
       uuid: actor.uuid,
+      oposite,
     };
 
     if (chat) {
