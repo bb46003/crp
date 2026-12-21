@@ -68,10 +68,26 @@ export class CRPClockModel extends TypeDataModel {
         initial: "royal",
       }),
       position: new fields.SchemaField({
-        left: new fields.NumberField({ required: true, integer: true, initial: 0 }),
-        top: new fields.NumberField({ required: true, integer: true, initial: 0 }),
-        width: new fields.NumberField({ required: true, integer: true, initial: 520 }),
-        height: new fields.NumberField({ required: true, integer: true, initial: 520 }),
+        left: new fields.NumberField({
+          required: true,
+          integer: true,
+          initial: 0,
+        }),
+        top: new fields.NumberField({
+          required: true,
+          integer: true,
+          initial: 0,
+        }),
+        width: new fields.NumberField({
+          required: true,
+          integer: true,
+          initial: 520,
+        }),
+        height: new fields.NumberField({
+          required: true,
+          integer: true,
+          initial: 520,
+        }),
       }),
     };
   }
@@ -136,7 +152,9 @@ const UNUSED = { used: false, success: false };
 
 /** First `usedCount` segments filled, the rest empty. */
 const makeSegments = (total, usedCount = 0) =>
-  Array.from({ length: total }, (_, i) => ({ ...(i < usedCount ? USED : UNUSED) }));
+  Array.from({ length: total }, (_, i) => ({
+    ...(i < usedCount ? USED : UNUSED),
+  }));
 
 const INITIAL = {
   chase: { activeSegment: 5, used: 6 },
@@ -149,7 +167,9 @@ function initialState(type, total) {
   return { activeSegment, segments: makeSegments(total, used) };
 }
 
-export class CRPClockItem extends HandlebarsApplicationMixin(sheets.ItemSheetV2) {
+export class CRPClockItem extends HandlebarsApplicationMixin(
+  sheets.ItemSheetV2,
+) {
   static DEFAULT_OPTIONS = {
     id: "crp-clock-{id}",
     classes: ["crp-clock"],
@@ -260,7 +280,7 @@ export class CRPClockItem extends HandlebarsApplicationMixin(sheets.ItemSheetV2)
   /*  Persistence                                 */
   /* -------------------------------------------- */
 
- async commit(data) {
+  async commit(data) {
     if (!this.isEditable) return;
     await this.document.update(data);
     game.system.socketHandler.emit({
@@ -284,7 +304,10 @@ export class CRPClockItem extends HandlebarsApplicationMixin(sheets.ItemSheetV2)
 
     // Changing the clock type resets the segments to that type's initial state
     if (typeof name === "string" && name.includes("type")) {
-      data.system = { ...data.system, ...initialState(value, this.clock.segments.length) };
+      data.system = {
+        ...data.system,
+        ...initialState(value, this.clock.segments.length),
+      };
     }
     await this.commit(data);
   }
@@ -401,7 +424,7 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static async closeFor(item) {
-        const currentSetting = game.settings.get("crp", CRPClockApp.SETTING) ?? {};
+    const currentSetting = game.settings.get("crp", CRPClockApp.SETTING) ?? {};
     if (currentSetting[item._id]) {
       delete currentSetting[item._id];
       await game.settings.set("crp", CRPClockApp.SETTING, currentSetting);
@@ -422,17 +445,18 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
   constructor(item, options = {}) {
     // restore the shared position/size saved last time
     const saved =
-      game.settings.get("crp", CRPClockApp.SETTING)?.[item._id] ??
-      {};
+      game.settings.get("crp", CRPClockApp.SETTING)?.[item._id] ?? {};
     options.position = foundry.utils.mergeObject(
-     { top: saved.top,
-      left: saved.left,
-      width: saved.width,
-      height: saved.height},
+      {
+        top: saved.top,
+        left: saved.left,
+        width: saved.width,
+        height: saved.height,
+      },
       options.position ?? {},
       { inplace: false },
     );
-    super(options);    
+    super(options);
     this.data = item;
   }
 
@@ -512,7 +536,7 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async #writePosition() {
     const { left, top, width, height } = this.position;
     const all = CRPClockApp.#readAll();
-    all[this.data._id] = {left, top, width, height, theme: this.theme};
+    all[this.data._id] = { left, top, width, height, theme: this.theme };
     await game.settings.set("crp", CRPClockApp.SETTING, all);
   }
 
@@ -531,7 +555,7 @@ export class CRPClockApp extends HandlebarsApplicationMixin(ApplicationV2) {
   async _saveTheme(theme) {
     const all = CRPClockApp.#readAll();
     const thisClock = all[this.data._id] ?? {};
-    Object.assign(thisClock, {theme: theme});
+    Object.assign(thisClock, { theme: theme });
     all[this.data._id] = thisClock;
     await game.settings.set("crp", CRPClockApp.SETTING, all);
     this.render();

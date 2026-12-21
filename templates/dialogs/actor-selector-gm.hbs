@@ -11,16 +11,24 @@
             data-type="{{this.type}}"
             autocomplete="off"
             placeholder="Wpisz nazwę..."
+          />
+          <input type="hidden" data-for="{{this.type}}" name="{{this.type}}" />
+          <button
+            type="button"
+            class="actor-toggle"
+            tabindex="-1"
+            aria-label="Pokaż listę"
           >
-          <input type="hidden" data-for="{{this.type}}" name="{{this.type}}">
-          <button type="button" class="actor-toggle" tabindex="-1" aria-label="Pokaż listę">
             <i class="fa-solid fa-chevron-down"></i>
           </button>
-        <ul class="actor-list" popover="manual">
-        {{#each this.actors}}
-            <li data-uuid="{{this.uuid}}" data-name="{{this.name}}">{{this.name}}</li>
-        {{/each}}
-        </ul>
+          <ul class="actor-list" popover="manual">
+            {{#each this.actors}}
+              <li
+                data-uuid="{{this.uuid}}"
+                data-name="{{this.name}}"
+              >{{this.name}}</li>
+            {{/each}}
+          </ul>
         </div>
       </div>
     </div>
@@ -28,10 +36,12 @@
 
   <footer class="form-footer">
     <button type="submit" disabled>
-      <i class="fa-solid fa-check"></i> Wybierz aktora
+      <i class="fa-solid fa-check"></i>
+      Wybierz aktora
     </button>
     <button type="button" data-action="cancel">
-      <i class="fa-solid fa-xmark"></i> Anuluj
+      <i class="fa-solid fa-xmark"></i>
+      Anuluj
     </button>
   </footer>
 </div>

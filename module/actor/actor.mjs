@@ -124,9 +124,10 @@ export class CRPActor extends Actor {
     agonia,
     chat = true,
     useManeuver = false,
+    oposite = true
   }) {
     const actor = this;
-    const modyfiers = await this.getModifiers(skillKey, attrKey, true);
+    const modyfiers = await this.getModifiers(skillKey, attrKey, oposite);
     const useFate = this.system.resources.fate.value > 0 && allowFate;
     if (!modyfiers) {
       return;
@@ -188,7 +189,7 @@ export class CRPActor extends Actor {
     } else {
       const skillKey = defender.defenderSkill;
       const attrKey = this.getAttributeKey(skillKey);
-      const modyfiers = await this.getModifiers(skillKey, attrKey,  false);
+      const modyfiers = await this.getModifiers(skillKey, attrKey, false);
       if (attack) {
         const defenseModifier =
           this?.flags?.crp?.maneuver?.defenseModifier ?? 0;
@@ -241,7 +242,7 @@ export class CRPActor extends Actor {
   async atackTest({ skillKey, usedWeapon, target }) {
     const actor = this;
     const attrKey = this.getAttributeKey(skillKey);
-    const modyfiers = await this.getModifiers(skillKey, attrKey,  false);
+    const modyfiers = await this.getModifiers(skillKey, attrKey, false);
     const useFate =
       this.system.resources.fate.value > 0 &&
       (this.type === "character" || this.type === "npc-rycerz");
@@ -333,7 +334,7 @@ export class CRPActor extends Actor {
     const skillName = CONFIG.CRP.skills[skillKey];
     return "Test " + skillName + "(" + attrName + ")";
   }
-  async getModifiers(skillKey, attrKey,oposite) {
+  async getModifiers(skillKey, attrKey, oposite) {
     const armmorPenelty = -this.getArmorSkillPenalty(skillKey);
     const woundedPenetly = this.system.derived.woundPenalty;
     const modificatorDialog = await this.getSkillModifier(oposite);
@@ -610,49 +611,49 @@ export class CRPActor extends Actor {
     );
     const buttons = [
       {
-          action: "confirm",
-          label: "Rzuć",
-          default: true,
-          callback: (_event, _button, dialog) => {
-            const value = Number(
-              dialog.element.querySelector("input[name='skillModifier']")
-                ?.value ?? 0,
-            );
-            return {
-              confirmed: true,
-              modifier: Math.max(
-                -4,
-                Math.min(4, Number.isFinite(value) ? value : 0),
-              ),
-              oposite: false,
-            };
-          },
-      },
-        {
-          action: "cancel",
-          label: "Anuluj",
-          callback: () => ({ confirmed: false }),
-        },
-        {
-          action: "oposite",
-          label: "Test Przeciwstawny",
-          callback: (_event, _button, dialog) => {
-                        
-            const value = Number(
-              dialog.element.querySelector("input[name='skillModifier']")
-                ?.value ?? 0,
-            );
-            return {
-            confirmed: true, 
-            oposite: true,               
+        action: "confirm",
+        label: "Rzuć",
+        default: true,
+        callback: (_event, _button, dialog) => {
+          const value = Number(
+            dialog.element.querySelector("input[name='skillModifier']")
+              ?.value ?? 0,
+          );
+          return {
+            confirmed: true,
             modifier: Math.max(
-                -4,
-                Math.min(4, Number.isFinite(value) ? value : 0),
-              ),
-            }
-          } 
-        }]
-    if(!oposite){
+              -4,
+              Math.min(4, Number.isFinite(value) ? value : 0),
+            ),
+            oposite: false,
+          };
+        },
+      },
+      {
+        action: "cancel",
+        label: "Anuluj",
+        callback: () => ({ confirmed: false }),
+      },
+      {
+        action: "oposite",
+        label: "Test Przeciwstawny",
+        callback: (_event, _button, dialog) => {
+          const value = Number(
+            dialog.element.querySelector("input[name='skillModifier']")
+              ?.value ?? 0,
+          );
+          return {
+            confirmed: true,
+            oposite: true,
+            modifier: Math.max(
+              -4,
+              Math.min(4, Number.isFinite(value) ? value : 0),
+            ),
+          };
+        },
+      },
+    ];
+    if (!oposite) {
       buttons.splice(2, 1);
     }
     return foundry.applications.api.DialogV2.wait({

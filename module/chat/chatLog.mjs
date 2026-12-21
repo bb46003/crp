@@ -261,7 +261,7 @@ export class CRPChatLog extends foundry.applications.sidebar.tabs.ChatLog {
       useManeuver: false,
     });
   }
-    async postOne(message, options = {}) {
+  async postOne(message, options = {}) {
     await super.postOne(message, { ...options, scroll: false });
     if (!options.before && message.visible) this.#slideToBottom();
   }
@@ -292,40 +292,113 @@ export class CRPChatLog extends foundry.applications.sidebar.tabs.ChatLog {
     const isGM = game.user.isGM;
     const user = game.user;
     let userActor = user.character;
-    if(isGM){
-      const uuid = await CRPActorSelector.prompt();
-      if (uuid) {
-        userActor = await fromUuid(uuid);
+    if (isGM) {
+      const selectedToken = canvas.tokens.controlled;
+      if (selectedToken.length > 1) {
+        ui.notifications.warn("Wybierz tylko jeden token");
+        return;
+      } else if (selectedToken.length === 1) {
+        userActor = selectedToken[0].actor;
+      } else {
+        const uuid = await CRPActorSelector.prompt();
+        if (uuid) {
+          userActor = await fromUuid(uuid);
+        }
       }
-    }else{      
-      if(userActor === null){
+    } else {
+      if (userActor === null) {
         const ownActors = game.actors.filter((actor) => actor.isOwner);
-        if(ownActors.length === 1){
+
+        if (ownActors.length === 1) {
           userActor = ownActors[0];
-        }else if(ownActors.length === 0){
+        } else if (ownActors.length === 0) {
           ui.notifications.warn("Nie kontrolujesz żadnej postaci");
           return;
-        }else if(ownActors.length > 1){
+        } else if (ownActors.length > 1) {
           const content = await foundry.applications.handlebars.renderTemplate(
             `systems/crp/templates/dialogs/select-actor.hbs`,
             { actors: ownActors },
-          )
+          );
           await foundry.applications.api.DialogV2.confirm({
             title: game.i18n.localize("CRP.ui.dialog.selectActor.title"),
             content: content,
             callback: async (result) => {
-              if(result.confirmed){
+              if (result.confirmed) {
                 const selectedActorId = result.formData.actor;
                 const selectedActor = game.actors.get(selectedActorId);
                 userActor = selectedActor;
-              }else{
+              } else {
                 ui.notifications.warn("Nie wybrano postaci");
                 return;
               }
-            }
-          })
+            },
+          });
+        }
       }
     }
-    }
+    const isNPC = userActor.type !== "character";
+    const npcAttr = userActor.system.npc.attributes;
+    const actorSkill = userActor.sheet._prepareAttributesList()
+    const skillselection = await foundry.applications.handlebars.renderTemplate(
+      `systems/crp/templates/dialogs/skill-selection.hbs`,
+      { attributesList: actorSkill, isNPC: isNPC, npcAttr: npcAttr},
+    );
+    const minWidth= "calc(63em + 80px)"; 
+    const selectedSkill = await foundry.applications.api.DialogV2.wait({
+  content: skillselection,
+  classes: ["crp-dialog", "skill-selection"],
+  window: {
+    title: "Wybierz umiejętność",
+    icon: "fa-solid fa-user",
+    resizable: false,
+  },
+  position: {
+    width: minWidth,
+    height: "auto",
+  },
+  rejectClose: false, // zamknięcie okna zwraca null zamiast błędu
+  buttons: [
+    {
+      action: "rzuc",
+      label: "Rzuć",
+      callback: (event, button) => {
+        const checked = button.form.querySelector('input[name="selected-skill"]:checked');
+        return checked?.dataset.skill ?? null;
+      },
+    },
+    {
+      action: "cancel",
+      label: "Anuluj",
+      callback: () => null,
+    },
+  ],
+});
+
+if (!selectedSkill) return; // anulowano, zamknięto lub nic nie wybrano
+
+const attrKey = await userActor.getAttributeKey(selectedSkill);
+const defender = await userActor.rollSkill({
+  attrKey,
+  skillKey: selectedSkill,
+  reRoll: false,
+  allowFate: true,
+  agonia: false,
+  chat: false,
+  useManeuver: false,
+  oposite: false,
+});
+  const attaker = message.system.crp
+  const result =  CRPRoll.opositeTestResult(attaker, defender)
+const crp = foundry.utils.deepClone(message.system.crp);
+
+await message.update({
+  "system.crp": {
+    ...crp,
+    oposite: false,
+    defender,
+    results: result,
+  },
+});
+  message.regenerateSkillRoll()
   }
 }

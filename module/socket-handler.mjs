@@ -79,9 +79,13 @@ export class CRPSocketHandler {
               actor: actor,
               madeTest: false,
             });
-            await ChatMessage.implementation.createCard("maneuver", selectedManeuver.maneuver, {
-              speaker: ChatMessage.getSpeaker({ actor }),
-            });
+            await ChatMessage.implementation.createCard(
+              "maneuver",
+              selectedManeuver.maneuver,
+              {
+                speaker: ChatMessage.getSpeaker({ actor }),
+              },
+            );
           }
           break;
         }

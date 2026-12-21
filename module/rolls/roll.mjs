@@ -129,9 +129,9 @@ export class CRPRoll {
     };
 
     if (chat) {
-    await ChatMessage.implementation.createCard("skill-roll", result, {
-  speaker: ChatMessage.getSpeaker({ actor }),
-});
+      await ChatMessage.implementation.createCard("skill-roll", result, {
+        speaker: ChatMessage.getSpeaker({ actor }),
+      });
     }
 
     return result;

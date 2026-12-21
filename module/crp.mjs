@@ -163,7 +163,6 @@ Hooks.once("init", () => {
   ];
 
   foundry.applications.handlebars.loadTemplates(templates);
-  
 });
 Hooks.once("ready", async () => {
   const currentLang = game.settings.get("core", "language");
@@ -210,44 +209,43 @@ Hooks.on("getSceneControlButtons", (controls) => {
             }
           }
         });
-          const content = await foundry.applications.handlebars.renderTemplate(
-            "systems/crp/templates/dialogs/wybor-zegara.hbs",
+        const content = await foundry.applications.handlebars.renderTemplate(
+          "systems/crp/templates/dialogs/wybor-zegara.hbs",
+          {
+            allClock: allClock,
+          },
+        );
+        await new foundry.applications.api.DialogV2({
+          window: {
+            title: "Wybór Zegaru",
+          },
+          classes: ["crp-dialog"],
+          content: content,
+          buttons: [
             {
-              allClock: allClock,
-            },
-          );
-          await new foundry.applications.api.DialogV2({
-            window: {
-              title: "Wybór Zegaru",
-            },
-            classes: ["crp-dialog"],
-            content: content,
-            buttons: [
-              {
-                action: "create",
-                label: "Stwórz Nowy",
-                callback: async (event, button, dialog) => {
-                  const clock = await Item.create({
-                    name: "Nowy Zegar",
-                    type: "clock", 
-                  });
-                  clock.sheet.render({ force: true });
-                },
+              action: "create",
+              label: "Stwórz Nowy",
+              callback: async (event, button, dialog) => {
+                const clock = await Item.create({
+                  name: "Nowy Zegar",
+                  type: "clock",
+                });
+                clock.sheet.render({ force: true });
               },
-              {
-                action: "select",
-                label: "Wybierz",
-                callback: async (event, button, dialog) => {
-                  const select =
-                    dialog.element.querySelector(".existing-clock");
-                  const clock = await fromUuid(select.value);
-                  clock?.sheet.render({ force: true });
-                },
+            },
+            {
+              action: "select",
+              label: "Wybierz",
+              callback: async (event, button, dialog) => {
+                const select = dialog.element.querySelector(".existing-clock");
+                const clock = await fromUuid(select.value);
+                clock?.sheet.render({ force: true });
               },
-            ],
-          }).render({ force: true });
-        }
-      };
+            },
+          ],
+        }).render({ force: true });
+      },
+    };
   }
 });
 

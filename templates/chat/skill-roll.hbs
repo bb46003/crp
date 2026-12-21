@@ -73,6 +73,77 @@
 
   </div>
 </div>
+{{#with defender}}
+<div class="crp-roll-card {{#if success}}success{{else}}fail{{/if}}">
+  <div class="crp-roll-header">
+    <img src="{{actor.img}}" class="crp-roll-avatar">
+    <div>
+      <div class="crp-roll-actor">{{actor.name}}</div>
+      <div class="crp-roll-skill">{{rollLabel}}</div>
+    </div>
+  </div>
+
+  <div class="crp-roll-body">
+    <div class="crp-roll-dice">
+      🎲 {{lookup dice 0}}, {{lookup dice 1}} → <strong>{{total}}</strong>
+    </div>
+
+    <div class="crp-roll-target" data-tooltip="{{modifierTooltip modyfiers}}" data-tooltip-direction="DOWN">
+      🎯 Cel: {{modyfiers.target}} (Całkowity Modyfikator {{modyfiers.totalMod}})
+    </div>
+
+    <div class="crp-roll-margin">
+      Margin: {{margin}}
+    </div>
+
+    {{#if showSymbols}}
+      <div class="crp-roll-symbols flexrow">
+        {{#if (ne eagles 0)}}
+          <div class="crp-eagel">
+            <label>Ilość</label>
+            <span class="crp-dice-icon crp-dice-eagle">
+              <img src="systems/crp/assets/orzel-kostka.webp" alt="Orzeł" title="Orzeł">
+            </span>
+            <label>: {{eagles}}</label>
+          </div>
+        {{/if}}
+
+        {{#if (ne shields 0)}}
+          <div class="crp-eagel">
+            <label>Ilość</label>
+            <span class="crp-dice-icon crp-dice-shield">
+              <img src="systems/crp/assets/tarcza_kostka.webp" alt="Tarcza" title="Tarcza">
+            </span>
+            <label>: {{shields}}</label>
+          </div>
+        {{/if}}
+      </div>
+    {{/if}}
+
+    <div class="crp-result">
+      <strong>{{resultsText}}</strong>
+    </div>
+
+        {{#if allowFate}}
+      <button type="button" class="crp-use-fate" data-action="useFate" data-type="skillRoll" data-side="defender" {{#if usedFate}}disabled{{/if}}>
+        ✨ Użyj Doli
+      </button>
+    {{/if}}
+  </div>
+</div>
+{{/with}}
+
+{{#if results}}
+  <div class="crp-results">
+    {{#if (eq results "A")}}
+      <label>Wygrywa {{actor.name}}</label>
+    {{else if (eq results "B")}}
+      <label>Wygrywa {{defender.actor.name}}</label>
+    {{else}}
+      <label>Remis!</label>
+    {{/if}}
+  </div>
+{{/if}}
 {{#if oposite}}
   <div class="crp-roll-oposite">
       <button
@@ -81,3 +152,4 @@
       </button>
   </div>
 {{/if}}
+

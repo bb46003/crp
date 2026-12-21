@@ -1,0 +1,27 @@
+  <div class="all-attr-dialog">
+    {{#each attributesList}}
+        <div class="crp-attr">
+            <h2>{{this.label}}</h2>
+            <span class="crp-attr-value">
+                {{#if @root.isNPC}}
+                    {{@root.npcAttr}}
+                {{else}}
+                    {{this.value}}
+                {{/if}}
+            </span>
+            <div class="crp-skills">
+                {{#each this.skills as |skill|}}  
+                    <div class="crp-skill {{#if skill.armorPenalty}}armor-penalty{{/if}}">
+                        <span class="crp-skill-label">{{skill.label}}</span>
+                        <div class="flexcol">
+                            <div class="flexrow">
+                                <label>Całkowita Wartość {{skill.total}}</label>                                  
+                            </div>
+                        </div>
+                        <input type="radio" name="selected-skill" data-skill="{{skill.key}}" value="{{skill.key}}">                    </div>
+                {{/each}}
+            </div>
+        </div>
+    {{/each}}
+</div>
+

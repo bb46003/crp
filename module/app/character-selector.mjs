@@ -1,7 +1,8 @@
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
-export class CRPActorSelector extends HandlebarsApplicationMixin(ApplicationV2) {
-
+export class CRPActorSelector extends HandlebarsApplicationMixin(
+  ApplicationV2,
+) {
   /** Typy aktorów, które mają się pojawić (kolejność = kolejność pól) */
   static ACTOR_TYPES = ["character", "npc", "npc-knecht", "npc-rycerz"];
 
@@ -21,26 +22,26 @@ export class CRPActorSelector extends HandlebarsApplicationMixin(ApplicationV2) 
     window: {
       title: "Wybierz aktora",
       icon: "fa-solid fa-user",
-      resizable: false
+      resizable: false,
     },
     position: {
       width: 420,
-      height: "auto"
+      height: "auto",
     },
     form: {
       handler: CRPActorSelector.#onSubmit,
       submitOnChange: false,
-      closeOnSubmit: true
+      closeOnSubmit: true,
     },
     actions: {
-      cancel: CRPActorSelector.#onCancel
-    }
+      cancel: CRPActorSelector.#onCancel,
+    },
   };
 
   static PARTS = {
     form: {
-      template: "systems/crp/templates/dialogs/actor-selector-gm.hbs"
-    }
+      template: "systems/crp/templates/dialogs/actor-selector-gm.hbs",
+    },
   };
 
   /* -------------------------------------------- */
@@ -78,7 +79,7 @@ export class CRPActorSelector extends HandlebarsApplicationMixin(ApplicationV2) 
         type,
         label: this._getTypeLabel(type),
         listId: `crp-actors-${type}`,
-        actors
+        actors,
       };
     });
 
@@ -109,13 +110,18 @@ export class CRPActorSelector extends HandlebarsApplicationMixin(ApplicationV2) 
     }
 
     for (const btn of this.element.querySelectorAll(".actor-toggle")) {
-      const input = btn.closest(".actor-combobox").querySelector(".actor-input");
+      const input = btn
+        .closest(".actor-combobox")
+        .querySelector(".actor-input");
       // mousedown + preventDefault, żeby input nie tracił fokusu (blur zamykałby listę)
-            btn.addEventListener("mousedown", (ev) => {
+      btn.addEventListener("mousedown", (ev) => {
         ev.preventDefault();
         if (input.disabled) return;
-        const list = btn.closest(".actor-combobox").querySelector(".actor-list");
-        if (list.matches(":popover-open")) this.#closeList(input);   // było: classList.contains("open")
+        const list = btn
+          .closest(".actor-combobox")
+          .querySelector(".actor-list");
+        if (list.matches(":popover-open"))
+          this.#closeList(input); // było: classList.contains("open")
         else {
           input.focus();
           this.#filterList(input, true);
@@ -126,7 +132,9 @@ export class CRPActorSelector extends HandlebarsApplicationMixin(ApplicationV2) 
     for (const li of this.element.querySelectorAll(".actor-list li")) {
       li.addEventListener("mousedown", (ev) => {
         ev.preventDefault();
-        const input = li.closest(".actor-combobox").querySelector(".actor-input");
+        const input = li
+          .closest(".actor-combobox")
+          .querySelector(".actor-input");
         input.value = li.dataset.name;
         input.dispatchEvent(new Event("input", { bubbles: true }));
         this.#closeList(input);
@@ -181,7 +189,7 @@ export class CRPActorSelector extends HandlebarsApplicationMixin(ApplicationV2) 
     const type = input.dataset.type;
     const value = input.value.trim();
     const hidden = this.element.querySelector(
-      `input[type="hidden"][data-for="${type}"]`
+      `input[type="hidden"][data-for="${type}"]`,
     );
 
     // Pole puste -> czyścimy wybór i odblokowujemy wszystkie pola
@@ -195,7 +203,7 @@ export class CRPActorSelector extends HandlebarsApplicationMixin(ApplicationV2) 
     // Pole niepuste -> blokujemy pozostałe już od pierwszej wpisanej litery
     this.#updateState(type);
     const option = Array.from(
-      input.closest(".actor-combobox").querySelectorAll(".actor-list li")
+      input.closest(".actor-combobox").querySelectorAll(".actor-list li"),
     ).find((li) => li.dataset.name === input.value);
 
     if (option) {
@@ -231,16 +239,19 @@ export class CRPActorSelector extends HandlebarsApplicationMixin(ApplicationV2) 
 
     const inputs = this.element.querySelectorAll("input.actor-input");
     for (const input of inputs) {
-      const locked = this.#activeType && input.dataset.type !== this.#activeType;
+      const locked =
+        this.#activeType && input.dataset.type !== this.#activeType;
       input.disabled = !!locked;
       input.closest(".form-group")?.classList.toggle("disabled", !!locked);
     }
 
     const submit = this.element.querySelector("button[type='submit']");
     if (submit) submit.disabled = !this.selectedUuid;
-    
+
     for (const btn of this.element.querySelectorAll(".actor-toggle")) {
-      btn.disabled = btn.closest(".actor-combobox").querySelector(".actor-input").disabled;
+      btn.disabled = btn
+        .closest(".actor-combobox")
+        .querySelector(".actor-input").disabled;
     }
   }
 
