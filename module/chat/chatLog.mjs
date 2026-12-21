@@ -343,17 +343,15 @@ export class CRPChatLog extends foundry.applications.sidebar.tabs.ChatLog {
       `systems/crp/templates/dialogs/skill-selection.hbs`,
       { attributesList: actorSkill, isNPC: isNPC, npcAttr: npcAttr},
     );
-    const minWidth= "calc(63em + 80px)"; 
-    const selectedSkill = await foundry.applications.api.DialogV2.wait({
+      const selectedSkill = await foundry.applications.api.DialogV2.wait({
   content: skillselection,
   classes: ["crp-dialog", "skill-selection"],
   window: {
     title: "Wybierz umiejętność",
     icon: "fa-solid fa-user",
-    resizable: false,
   },
   position: {
-    width: minWidth,
+    width: 920,
     height: "auto",
   },
   rejectClose: false, // zamknięcie okna zwraca null zamiast błędu
