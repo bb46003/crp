@@ -25,10 +25,21 @@ export class CRPChatMessage extends ChatMessage {
     const _id = foundry.utils.randomID();
     const content = await this.renderCard(template, crp, _id);
 
-    return this.create(
-      { ...messageData, _id, content, system: { ...messageData.system, crp } },
-      { keepId: true },
-    );
+    const data = {
+      ...messageData,
+      _id,
+      content,
+      system: { ...messageData.system, crp },
+    };
+
+    if (crp.oposite) {
+      data.flags = {
+        ...messageData.flags,
+        crp: { ...messageData.flags?.crp, oposite: true },
+      };
+    }
+
+    return this.create(data, { keepId: true });
   }
 
   async #updateCard(template) {

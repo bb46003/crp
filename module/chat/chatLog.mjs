@@ -127,6 +127,11 @@ export class CRPChatLog extends foundry.applications.sidebar.tabs.ChatLog {
         } else {
           const spendFate = await actor.spendFate(1);
           if (!spendFate) return;
+          const oposote = message.getFlag("crp", "oposite")
+
+         if(oposote){
+          console.log(message)
+         }else{
           await CRPRoll.skill({
             actor: actor,
             modyfiers: crp.modyfiers,
@@ -136,8 +141,9 @@ export class CRPChatLog extends foundry.applications.sidebar.tabs.ChatLog {
             chat: true,
           });
 
-          await message.update({ ["system.crp.usedFate"]: true });
-          message.regenerateSkillRoll();
+            await message.update({ ["system.crp.usedFate"]: true });
+            message.regenerateSkillRoll();
+          }
         }
         return;
       }
