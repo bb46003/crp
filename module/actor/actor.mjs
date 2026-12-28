@@ -124,7 +124,7 @@ export class CRPActor extends Actor {
     agonia,
     chat = true,
     useManeuver = false,
-    oposite = true
+    oposite = true,
   }) {
     const actor = this;
     const modyfiers = await this.getModifiers(skillKey, attrKey, oposite);

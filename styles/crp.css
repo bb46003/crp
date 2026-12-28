@@ -1011,7 +1011,7 @@ input:focus {
       display: grid;
       grid-template-columns: 11em 7em 1em;
       input:focus {
-        outline: none
+        outline: none;
       }
     }
   }
@@ -2745,4 +2745,3 @@ nav.crp-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-

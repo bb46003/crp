@@ -125,21 +125,70 @@ export class CRPChatLog extends foundry.applications.sidebar.tabs.ChatLog {
             });
           }
         } else {
-          const spendFate = await actor.spendFate(1);
-          if (!spendFate) return;
-          const oposote = message.getFlag("crp", "oposite")
+          const oposote = message.getFlag("crp", "oposite");
 
-         if(oposote){
-          console.log(message)
-         }else{
-          await CRPRoll.skill({
-            actor: actor,
-            modyfiers: crp.modyfiers,
-            allowFate: false,
-            rollLabel: crp.rollLabel + "przerzut z Użycia Doli",
-            reRoll: true,
-            chat: true,
-          });
+          if (oposote) {
+            const defender = target.dataset?.side;
+            if (defender) {
+              actor = await fromUuid(crp.defender.uuid);
+              const spendFate = await actor.spendFate(1);
+              if (!spendFate) return;
+              const roll = await CRPRoll.skill({
+                actor: actor,
+                modyfiers: crp.defender.modyfiers,
+                allowFate: false,
+                rollLabel: `${crp.defender.rollLabel} przerzut z Użycia Doli`,
+                reRoll: true,
+                chat: false,
+                oposite: true,
+              });
+              const result = await CRPRoll.opositeTestResult(crp, roll);
+              await message.update({
+                "system.crp": {
+                  ...crp,
+                  defender: roll,
+                  oposite: false,
+                  results: result,
+                },
+              });
+            } else {
+              const spendFate = await actor.spendFate(1);
+              if (!spendFate) return;
+              const roll = await CRPRoll.skill({
+                actor: actor,
+                modyfiers: crp.modyfiers,
+                allowFate: false,
+                rollLabel: `${crp.rollLabel} przerzut z Użycia Doli`,
+                reRoll: true,
+                chat: false,
+                oposite: true,
+              });
+              const result = await CRPRoll.opositeTestResult(
+                roll,
+                crp.defender,
+              );
+              await message.update({
+                "system.crp": {
+                  ...roll,
+                  defender: crp.defender,
+                  oposite: false,
+                  results: result,
+                },
+              });
+            }
+
+            await message.regenerateSkillRoll();
+          } else {
+            const spendFate = await actor.spendFate(1);
+            if (!spendFate) return;
+            await CRPRoll.skill({
+              actor: actor,
+              modyfiers: crp.modyfiers,
+              allowFate: false,
+              rollLabel: crp.rollLabel + "przerzut z Użycia Doli",
+              reRoll: true,
+              chat: true,
+            });
 
             await message.update({ ["system.crp.usedFate"]: true });
             message.regenerateSkillRoll();
@@ -344,65 +393,67 @@ export class CRPChatLog extends foundry.applications.sidebar.tabs.ChatLog {
     }
     const isNPC = userActor.type !== "character";
     const npcAttr = userActor.system.npc.attributes;
-    const actorSkill = userActor.sheet._prepareAttributesList()
+    const actorSkill = userActor.sheet._prepareAttributesList();
     const skillselection = await foundry.applications.handlebars.renderTemplate(
       `systems/crp/templates/dialogs/skill-selection.hbs`,
-      { attributesList: actorSkill, isNPC: isNPC, npcAttr: npcAttr},
+      { attributesList: actorSkill, isNPC: isNPC, npcAttr: npcAttr },
     );
-      const selectedSkill = await foundry.applications.api.DialogV2.wait({
-  content: skillselection,
-  classes: ["crp-dialog", "skill-selection"],
-  window: {
-    title: "Wybierz umiejętność",
-    icon: "fa-solid fa-user",
-  },
-  position: {
-    width: 920,
-    height: "auto",
-  },
-  rejectClose: false, // zamknięcie okna zwraca null zamiast błędu
-  buttons: [
-    {
-      action: "rzuc",
-      label: "Rzuć",
-      callback: (event, button) => {
-        const checked = button.form.querySelector('input[name="selected-skill"]:checked');
-        return checked?.dataset.skill ?? null;
+    const selectedSkill = await foundry.applications.api.DialogV2.wait({
+      content: skillselection,
+      classes: ["crp-dialog", "skill-selection"],
+      window: {
+        title: "Wybierz umiejętność",
+        icon: "fa-solid fa-user",
       },
-    },
-    {
-      action: "cancel",
-      label: "Anuluj",
-      callback: () => null,
-    },
-  ],
-});
+      position: {
+        width: 920,
+        height: "auto",
+      },
+      rejectClose: false, // zamknięcie okna zwraca null zamiast błędu
+      buttons: [
+        {
+          action: "rzuc",
+          label: "Rzuć",
+          callback: (event, button) => {
+            const checked = button.form.querySelector(
+              'input[name="selected-skill"]:checked',
+            );
+            return checked?.dataset.skill ?? null;
+          },
+        },
+        {
+          action: "cancel",
+          label: "Anuluj",
+          callback: () => null,
+        },
+      ],
+    });
 
-if (!selectedSkill) return; // anulowano, zamknięto lub nic nie wybrano
+    if (!selectedSkill) return; // anulowano, zamknięto lub nic nie wybrano
 
-const attrKey = await userActor.getAttributeKey(selectedSkill);
-const defender = await userActor.rollSkill({
-  attrKey,
-  skillKey: selectedSkill,
-  reRoll: false,
-  allowFate: true,
-  agonia: false,
-  chat: false,
-  useManeuver: false,
-  oposite: false,
-});
-  const attaker = message.system.crp
-  const result =  CRPRoll.opositeTestResult(attaker, defender)
-const crp = foundry.utils.deepClone(message.system.crp);
+    const attrKey = await userActor.getAttributeKey(selectedSkill);
+    const defender = await userActor.rollSkill({
+      attrKey,
+      skillKey: selectedSkill,
+      reRoll: false,
+      allowFate: true,
+      agonia: false,
+      chat: false,
+      useManeuver: false,
+      oposite: false,
+    });
+    const attaker = message.system.crp;
+    const result = CRPRoll.opositeTestResult(attaker, defender);
+    const crp = foundry.utils.deepClone(message.system.crp);
 
-await message.update({
-  "system.crp": {
-    ...crp,
-    oposite: false,
-    defender,
-    results: result,
-  },
-});
-  message.regenerateSkillRoll()
+    await message.update({
+      "system.crp": {
+        ...crp,
+        oposite: false,
+        defender,
+        results: result,
+      },
+    });
+    message.regenerateSkillRoll();
   }
 }
